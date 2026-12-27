@@ -579,7 +579,7 @@
         <aside class="float-panel toolbox-panel">
           <div class="right-tab-bar">
             <button class="right-tab-btn active" id="rtab-gis" onclick="switchRightTab('gis')">空间分析 (30)</button>
-            <button class="right-tab-btn" id="rtab-topic" onclick="switchRightTab('topic')">专题查询 (4)</button>
+            <button class="right-tab-btn" id="rtab-topic" onclick="switchRightTab('topic')">专题查询</button>
           </div>
           <div class="panel-body" id="rightPaneGis">
             <div class="field">
@@ -633,70 +633,63 @@
             <button class="btn btn-primary btn-pill" style="width:100%;" onclick="runGisTool()">运行分析</button>
           </div>
           <div class="panel-body" id="rightPaneTopic" style="display:none;">
-            <div class="field">
-              <label>查询模式</label>
-              <select id="topicModeSelect" onchange="onTopicModeChange()">
-                <option value="join">自定义多表连接 · Join</option>
-                <option value="subquery">自定义嵌套子查询 · IN / NOT IN</option>
-                <option value="presets">一键业务专题 · Presets (4)</option>
-              </select>
+            <div class="seg-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:12px;">
+              <button class="seg-btn active" id="tmode-presets" onclick="setTopicMode('presets')">常用专题</button>
+              <button class="seg-btn" id="tmode-join" onclick="setTopicMode('join')">关联两表</button>
+              <button class="seg-btn" id="tmode-subquery" onclick="setTopicMode('subquery')">跨表筛选</button>
             </div>
-            <div id="topicJoinBox">
+
+            <div id="topicPresetsBox">
+              <div class="tool-note" style="margin-bottom:10px;">点击下方常用业务专题，一键生成跨表统计结果；点击带位置的结果行可在地图定位。</div>
+              <div id="presetBar"></div>
+            </div>
+
+            <div id="topicJoinBox" style="display:none;">
+              <div class="tool-note" style="margin-bottom:10px;">将两张有业务关联的数据表合并查看完整明细。</div>
               <div class="field-row">
-                <div class="field"><label>左表 A</label><select id="joinTableA" onchange="syncJoinCols()"></select></div>
-                <div class="field"><label>连接列 A</label><select id="joinColA"></select></div>
+                <div class="field"><label>数据表 A</label><select id="joinTableA" onchange="syncJoinCols()"></select></div>
+                <div class="field"><label>关联字段</label><select id="joinColA"></select></div>
               </div>
               <div class="field-row">
-                <div class="field"><label>右表 B</label><select id="joinTableB" onchange="syncJoinCols()"></select></div>
-                <div class="field"><label>连接列 B</label><select id="joinColB"></select></div>
+                <div class="field"><label>数据表 B</label><select id="joinTableB" onchange="syncJoinCols()"></select></div>
+                <div class="field"><label>关联字段</label><select id="joinColB"></select></div>
               </div>
-              <div class="field">
-                <label>连接算法</label>
-                <select id="joinMethod">
-                  <option value="hash">哈希连接 · Hash Join O(M+N)</option>
-                  <option value="nested_loop">嵌套循环连接 · Nested Loop Join</option>
-                </select>
-              </div>
-              <button class="btn btn-primary btn-pill" style="width:100%;" onclick="runCustomJoin()">执行连接查询</button>
+              <button class="btn btn-primary btn-pill" style="width:100%;margin-top:4px;" onclick="runCustomJoin()">合并查看两表数据</button>
             </div>
 
             <div id="topicSubqueryBox" style="display:none;">
+              <div class="tool-note" style="margin-bottom:10px;">根据另一张表的条件，反查出符合要求的记录。</div>
               <div class="field-row">
-                <div class="field"><label>主表</label><select id="subOuterTable" onchange="syncSubCols()"></select></div>
-                <div class="field"><label>匹配列</label><select id="subOuterCol"></select></div>
+                <div class="field"><label>要查找的表</label><select id="subOuterTable" onchange="syncSubCols()"></select></div>
+                <div class="field"><label>对应编号列</label><select id="subOuterCol"></select></div>
               </div>
               <div class="field">
-                <label>嵌套关系</label>
+                <label>筛选方式</label>
                 <select id="subMode">
-                  <option value="in">IN（存在于子查询结果）</option>
-                  <option value="not_in">NOT IN（不在子查询结果）</option>
+                  <option value="in">包含满足下方条件的记录</option>
+                  <option value="not_in">排除满足下方条件的记录</option>
                 </select>
               </div>
               <div class="field-row">
-                <div class="field"><label>子查询表</label><select id="subInnerTable" onchange="syncSubCols()"></select></div>
-                <div class="field"><label>子表返回列</label><select id="subInnerCol"></select></div>
+                <div class="field"><label>参考条件表</label><select id="subInnerTable" onchange="syncSubCols()"></select></div>
+                <div class="field"><label>关联编号列</label><select id="subInnerCol"></select></div>
               </div>
               <div class="field-row">
-                <div class="field"><label>子表筛选列</label><select id="subWhereCol"></select></div>
-                <div class="field"><label>运算符</label>
+                <div class="field"><label>条件字段</label><select id="subWhereCol"></select></div>
+                <div class="field"><label>判断</label>
                   <select id="subWhereOp">
-                    <option value="=">=</option>
-                    <option value="CONTAINS">包含 (LIKE)</option>
-                    <option value="!=">!=</option>
-                    <option value=">">&gt;</option>
-                    <option value=">=">&gt;=</option>
-                    <option value="<">&lt;</option>
-                    <option value="<=">&lt;=</option>
+                    <option value="=">等于</option>
+                    <option value="CONTAINS">包含</option>
+                    <option value="!=">不等于</option>
+                    <option value=">">大于</option>
+                    <option value=">=">大于等于</option>
+                    <option value="<">小于</option>
+                    <option value="<=">小于等于</option>
                   </select>
                 </div>
               </div>
-              <div class="field"><label>筛选值（留空则不过滤子表）</label><input type="text" id="subWhereVal" placeholder="例如 电助力 / 需关注 / 10" /></div>
-              <button class="btn btn-primary btn-pill" style="width:100%;" onclick="runCustomSubquery()">执行嵌套子查询</button>
-            </div>
-
-            <div id="topicPresetsBox" style="display:none;">
-              <div class="tool-note" style="margin-bottom:10px;">一键执行当前数据库的 4 项预置专题（Hash Join / Nested Loop / Subquery / View）。</div>
-              <div id="presetBar"></div>
+              <div class="field"><label>条件值（留空则匹配全部）</label><input type="text" id="subWhereVal" placeholder="例如 电助力 / 需关注 / 10" /></div>
+              <button class="btn btn-primary btn-pill" style="width:100%;margin-top:4px;" onclick="runCustomSubquery()">按条件筛选记录</button>
             </div>
           </div>
         </aside>
@@ -1544,21 +1537,12 @@
       crudSel.value = fallbackTable;
       renderCatalogList(fallbackTable);
 
-      const PRESET_TAGS = {
-        join_hash: "HASH JOIN",
-        join_nl: "NESTED LOOP JOIN",
-        subquery: "IN SUBQUERY",
-        view: "SQL VIEW",
-      };
       const pBar = document.getElementById("presetBar");
       pBar.innerHTML = "";
       cfg.presets.forEach(p => {
         const b = document.createElement("button");
         b.className = "preset-card-btn";
-        b.innerHTML = `
-          <span class="preset-card-title">${escapeHtml(p.label)}</span>
-          <span class="preset-card-sub">${PRESET_TAGS[p.id] || "SQL QUERY"}</span>
-        `;
+        b.innerHTML = `<span class="preset-card-title">${escapeHtml(p.label)}</span>`;
         b.onclick = () => runPreset(p.id, p.label);
         pBar.appendChild(b);
       });
@@ -1567,11 +1551,14 @@
       populateTopicBuilders();
     }
 
-    function onTopicModeChange() {
-      const m = document.getElementById("topicModeSelect").value;
+    function setTopicMode(m) {
+      ["presets", "join", "subquery"].forEach(k => {
+        const btn = document.getElementById("tmode-" + k);
+        if (btn) btn.classList.toggle("active", k === m);
+      });
+      document.getElementById("topicPresetsBox").style.display = m === "presets" ? "block" : "none";
       document.getElementById("topicJoinBox").style.display = m === "join" ? "block" : "none";
       document.getElementById("topicSubqueryBox").style.display = m === "subquery" ? "block" : "none";
-      document.getElementById("topicPresetsBox").style.display = m === "presets" ? "block" : "none";
     }
 
     function populateTopicBuilders() {
@@ -1641,14 +1628,14 @@
         col_a: document.getElementById("joinColA").value,
         table_b: document.getElementById("joinTableB").value,
         col_b: document.getElementById("joinColB").value,
-        method: document.getElementById("joinMethod").value,
+        method: "hash",
       };
       const res = await fetch(`/api/${currentSys}/query/join`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
       });
       const data = await res.json();
-      if (!res.ok || data.error) { showToast("连接失败：" + (data.error || "未知错误")); return; }
-      showTopicDrawer(`多表连接 · ${data.method}`, data);
+      if (!res.ok || data.error) { showToast("关联查询失败：" + (data.error || "未知错误")); return; }
+      showTopicDrawer(`关联查询 · ${payload.table_a} × ${payload.table_b}`, data);
     }
 
     async function runCustomSubquery() {
@@ -1666,8 +1653,8 @@
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
       });
       const data = await res.json();
-      if (!res.ok || data.error) { showToast("子查询失败：" + (data.error || "未知错误")); return; }
-      showTopicDrawer("自定义嵌套子查询", data);
+      if (!res.ok || data.error) { showToast("筛选失败：" + (data.error || "未知错误")); return; }
+      showTopicDrawer(`跨表筛选 · ${payload.outer_table}`, data);
     }
 
     let ddlMode = "create_table";
