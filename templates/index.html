@@ -728,16 +728,21 @@
       const tree = document.getElementById("layerTree");
       tree.innerHTML = "";
       currentLayersData.layers.forEach((lyr) => {
+        const isDense = lyr.count > 80;
         const gLayer = L.geoJSON(lyr.geojson, {
           style: (feature) => {
             if (feature.geometry.type === "Polygon") {
-              return { color: lyr.color, weight: 1.5, fillColor: lyr.color, fillOpacity: 0.14 };
+              return { color: lyr.color, weight: 1.4, dashArray: "5,4", fillColor: lyr.color, fillOpacity: 0.06 };
             }
-            return { color: lyr.color, weight: 2.5, opacity: 0.85 };
+            return { color: lyr.color, weight: isDense ? 1.4 : 2.0, opacity: 0.58 };
           },
           pointToLayer: (feature, latlng) =>
             L.circleMarker(latlng, {
-              radius: 5, fillColor: lyr.color, color: "#ffffff", weight: 1.5, fillOpacity: 0.95,
+              radius: isDense ? 3.2 : 5.2,
+              fillColor: lyr.color,
+              color: "#ffffff",
+              weight: isDense ? 0.6 : 1.4,
+              fillOpacity: isDense ? 0.72 : 0.92,
             }),
           onEachFeature: (feature, layer) => {
             layer.bindPopup(propsToPopupHtml(`${lyr.table} #${feature.properties._pk}`, feature.properties));
@@ -959,10 +964,10 @@
       if (!res.ok || data.error) { showToast("分析失败：" + (data.error || "未知错误")); return; }
 
       if (currentTool === "buffer") {
-        const bufLyr = L.geoJSON(data.buffer_geojson, { style: { color: "#0070f3", weight: 2, dashArray: "5,4", fillColor: "#0070f3", fillOpacity: 0.1 } }).addTo(analysisOverlay);
+        const bufLyr = L.geoJSON(data.buffer_geojson, { style: { color: "#0070f3", weight: 2, dashArray: "6,4", fillColor: "#0070f3", fillOpacity: 0.08 } }).addTo(analysisOverlay);
         L.geoJSON(data.matched_geojson, {
-          style: { color: "#0070f3", weight: 3, fillColor: "#0070f3", fillOpacity: 0.25 },
-          pointToLayer: (f, ll) => L.circleMarker(ll, { radius: 6.5, color: "#fff", fillColor: "#0070f3", fillOpacity: 1, weight: 1.8 }),
+          style: { color: "#0070f3", weight: 2.5, fillColor: "#0070f3", fillOpacity: 0.2 },
+          pointToLayer: (f, ll) => L.circleMarker(ll, { radius: data.count > 60 ? 4.2 : 6, color: "#fff", fillColor: "#0070f3", fillOpacity: 0.92, weight: 1 }),
           onEachFeature: (f, l) => l.bindPopup(propsToPopupHtml("缓冲区命中", f.properties))
         }).addTo(analysisOverlay);
         map.fitBounds(bufLyr.getBounds(), { padding: [56, 56] });

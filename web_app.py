@@ -40,7 +40,7 @@ SYSTEMS: Dict[str, Dict[str, Any]] = {
         "map_file": "logistics_map.png",
         "default_table": "orders",
         "index_demo": {"table": "orders", "key1": "1003", "key2": "1006"},
-        "spatial_demo": {"table": "orders", "x": 25, "y": 25, "r": 25, "is_meters": False, "poly_table": "zones", "poly_pk": 1, "poly_label": "城西高新片区内订单"},
+        "spatial_demo": {"table": "orders", "x": 120.125, "y": 30.262, "r": 2500, "is_meters": True, "poly_table": "zones", "poly_pk": 1, "poly_label": "城西高新片区内订单"},
         "presets": [
             {"id": "join_hash", "label": "订单与网点分布"},
             {"id": "join_nl", "label": "配送员与车辆匹配"},

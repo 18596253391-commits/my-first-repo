@@ -41,9 +41,9 @@ def init_logistics_db(reset: bool = True) -> Database:
     db.insert_many(
         "zones",
         [
-            {"zone_id": 1, "zone_name": "城西高新片区", "district": "西湖区", "geom": "POLYGON((0 0, 50 0, 50 50, 0 50, 0 0))"},
-            {"zone_id": 2, "zone_name": "城东商业片区", "district": "上城区", "geom": "POLYGON((50 0, 100 0, 100 50, 50 50, 50 0))"},
-            {"zone_id": 3, "zone_name": "城北大学城片区", "district": "拱墅区", "geom": "POLYGON((0 50, 100 50, 100 100, 0 100, 0 50))"},
+            {"zone_id": 1, "zone_name": "城西高新片区", "district": "西湖区", "geom": "POLYGON((120.085 30.235, 120.155 30.235, 120.155 30.285, 120.085 30.285, 120.085 30.235))"},
+            {"zone_id": 2, "zone_name": "城东商业片区", "district": "上城区", "geom": "POLYGON((120.155 30.235, 120.230 30.235, 120.230 30.285, 120.155 30.285, 120.155 30.235))"},
+            {"zone_id": 3, "zone_name": "城北大学城片区", "district": "拱墅区", "geom": "POLYGON((120.095 30.285, 120.220 30.285, 120.220 30.340, 120.095 30.340, 120.095 30.285))"},
         ],
     )
 
@@ -57,10 +57,10 @@ def init_logistics_db(reset: bool = True) -> Database:
     db.insert_many(
         "stations",
         [
-            {"station_id": 101, "station_name": "城西中心转运站", "zone_id": 1, "capacity": 500, "geom": "POINT(25 25)"},
-            {"station_id": 102, "station_name": "城东万象网点", "zone_id": 2, "capacity": 400, "geom": "POINT(75 20)"},
-            {"station_id": 103, "station_name": "大学城东门网点", "zone_id": 3, "capacity": 600, "geom": "POINT(40 75)"},
-            {"station_id": 104, "station_name": "城北科技园网点", "zone_id": 3, "capacity": 350, "geom": "POINT(80 80)"},
+            {"station_id": 101, "station_name": "城西中心转运站", "zone_id": 1, "capacity": 500, "geom": "POINT(120.125 30.262)"},
+            {"station_id": 102, "station_name": "城东万象网点", "zone_id": 2, "capacity": 400, "geom": "POINT(120.198 30.256)"},
+            {"station_id": 103, "station_name": "大学城东门网点", "zone_id": 3, "capacity": 600, "geom": "POINT(120.142 30.312)"},
+            {"station_id": 104, "station_name": "城北科技园网点", "zone_id": 3, "capacity": 350, "geom": "POINT(120.192 30.318)"},
         ],
     )
 
@@ -108,11 +108,11 @@ def init_logistics_db(reset: bool = True) -> Database:
     db.insert_many(
         "routes",
         [
-            {"route_id": 401, "route_name": "城西主干线A", "station_id": 101, "length_km": 6.5, "geom": "LINESTRING(25 25, 15 35, 10 45)"},
-            {"route_id": 402, "route_name": "城西主干线B", "station_id": 101, "length_km": 5.2, "geom": "LINESTRING(25 25, 40 15, 45 30)"},
-            {"route_id": 403, "route_name": "城东商圈线", "station_id": 102, "length_km": 7.8, "geom": "LINESTRING(75 20, 65 35, 88 40)"},
-            {"route_id": 404, "route_name": "大学城环线", "station_id": 103, "length_km": 8.4, "geom": "LINESTRING(40 75, 20 85, 55 90)"},
-            {"route_id": 405, "route_name": "科技园专线", "station_id": 104, "length_km": 4.9, "geom": "LINESTRING(80 80, 92 70, 88 92)"},
+            {"route_id": 401, "route_name": "城西主干线A", "station_id": 101, "length_km": 6.5, "geom": "LINESTRING(120.125 30.262, 120.112 30.272, 120.098 30.278)"},
+            {"route_id": 402, "route_name": "城西主干线B", "station_id": 101, "length_km": 5.2, "geom": "LINESTRING(120.125 30.262, 120.138 30.252, 120.148 30.266)"},
+            {"route_id": 403, "route_name": "城东商圈线", "station_id": 102, "length_km": 7.8, "geom": "LINESTRING(120.198 30.256, 120.182 30.268, 120.215 30.274)"},
+            {"route_id": 404, "route_name": "大学城环线", "station_id": 103, "length_km": 8.4, "geom": "LINESTRING(120.142 30.312, 120.118 30.322, 120.158 30.328)"},
+            {"route_id": 405, "route_name": "科技园专线", "station_id": 104, "length_km": 4.9, "geom": "LINESTRING(120.192 30.318, 120.208 30.304, 120.212 30.330)"},
         ],
     )
 
@@ -126,14 +126,14 @@ def init_logistics_db(reset: bool = True) -> Database:
     db.insert_many(
         "orders",
         [
-            {"order_id": 1005, "receiver": "陈先生", "weight_kg": 1.2, "status": "配送中", "station_id": 101, "geom": "POINT(15 35)"},
-            {"order_id": 1001, "receiver": "林女士", "weight_kg": 8.5, "status": "待派送", "station_id": 101, "geom": "POINT(40 15)"},
-            {"order_id": 1008, "receiver": "周同学", "weight_kg": 2.0, "status": "已签收", "station_id": 103, "geom": "POINT(20 85)"},
-            {"order_id": 1003, "receiver": "吴女士", "weight_kg": 12.0, "status": "配送中", "station_id": 102, "geom": "POINT(65 35)"},
-            {"order_id": 1002, "receiver": "郑先生", "weight_kg": 0.8, "status": "待派送", "station_id": 103, "geom": "POINT(55 90)"},
-            {"order_id": 1006, "receiver": "孙先生", "weight_kg": 5.6, "status": "配送中", "station_id": 104, "geom": "POINT(92 70)"},
-            {"order_id": 1004, "receiver": "钱女士", "weight_kg": 15.0, "status": "待派送", "station_id": 102, "geom": "POINT(88 40)"},
-            {"order_id": 1007, "receiver": "黄同学", "weight_kg": 3.4, "status": "已签收", "station_id": 101, "geom": "POINT(10 45)"},
+            {"order_id": 1005, "receiver": "陈先生", "weight_kg": 1.2, "status": "配送中", "station_id": 101, "geom": "POINT(120.112 30.272)"},
+            {"order_id": 1001, "receiver": "林女士", "weight_kg": 8.5, "status": "待派送", "station_id": 101, "geom": "POINT(120.138 30.252)"},
+            {"order_id": 1008, "receiver": "周同学", "weight_kg": 2.0, "status": "已签收", "station_id": 103, "geom": "POINT(120.118 30.322)"},
+            {"order_id": 1003, "receiver": "吴女士", "weight_kg": 12.0, "status": "配送中", "station_id": 102, "geom": "POINT(120.182 30.268)"},
+            {"order_id": 1002, "receiver": "郑先生", "weight_kg": 0.8, "status": "待派送", "station_id": 103, "geom": "POINT(120.158 30.328)"},
+            {"order_id": 1006, "receiver": "孙先生", "weight_kg": 5.6, "status": "配送中", "station_id": 104, "geom": "POINT(120.208 30.304)"},
+            {"order_id": 1004, "receiver": "钱女士", "weight_kg": 15.0, "status": "待派送", "station_id": 102, "geom": "POINT(120.215 30.274)"},
+            {"order_id": 1007, "receiver": "黄同学", "weight_kg": 3.4, "status": "已签收", "station_id": 101, "geom": "POINT(120.098 30.278)"},
         ],
     )
 

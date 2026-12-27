@@ -148,19 +148,20 @@ def enrich_bike(db: Database):
 
 
 def enrich_logistics(db: Database):
-    """将城市物流系统扩充至 660+ 条高质量空间与业务记录（保持全部主外键完整）"""
+    """将城市物流系统扩充至 660+ 条杭州真实城区经纬度空间与业务记录（保持全部主外键完整）"""
     rng = random.Random(202602)
+    zones = {z["zone_id"]: z["geom"] for z in db.select_all("zones")}
     existing_st = db.select_all("stations")
     next_sid = max(r["station_id"] for r in existing_st) + 1
 
-    # 1. 扩充物流网点至 20 个（覆盖 3 大片区）
+    # 1. 扩充物流网点至 20 个（真实杭州西湖/上城/拱墅经纬度）
     extra_stations = [
-        ("高新软件园站", 1, 14, 18), ("西湖科创站", 1, 38, 12), ("文三路集散点", 1, 18, 40),
-        ("未来城分拨站", 1, 42, 38), ("城西云谷站", 1, 8, 28), ("蒋村物流点", 1, 30, 44),
-        ("钱江新城网点", 2, 62, 14), ("城东火车站驿站", 2, 88, 15), ("商业中心北站", 2, 60, 42),
-        ("滨江电商仓", 2, 90, 38), ("四季青集配站", 2, 74, 34), ("城东空港转运站", 2, 94, 24),
-        ("大学城西区站", 3, 18, 72), ("拱墅物流枢纽", 3, 58, 66), ("城北冷链仓", 3, 28, 90),
-        ("数字港网点", 3, 72, 90),
+        ("高新软件园站", 1, 120.108, 30.252), ("西湖科创站", 1, 120.140, 30.246), ("文三路集散点", 1, 120.116, 30.276),
+        ("未来城分拨站", 1, 120.146, 30.274), ("城西云谷站", 1, 120.095, 30.264), ("蒋村物流点", 1, 120.130, 30.280),
+        ("钱江新城网点", 2, 120.174, 30.248), ("城东火车站驿站", 2, 120.212, 30.250), ("商业中心北站", 2, 120.170, 30.276),
+        ("滨江电商仓", 2, 120.216, 30.272), ("四季青集配站", 2, 120.192, 30.268), ("城东空港转运站", 2, 120.222, 30.258),
+        ("大学城西区站", 3, 120.116, 30.306), ("拱墅物流枢纽", 3, 120.166, 30.302), ("城北冷链仓", 3, 120.132, 30.328),
+        ("数字港网点", 3, 120.184, 30.330),
     ]
     new_st = []
     for name, zid, sx, sy in extra_stations:
@@ -170,7 +171,7 @@ def enrich_logistics(db: Database):
                 "station_name": name,
                 "zone_id": zid,
                 "capacity": rng.choice([300, 400, 500, 650, 800]),
-                "geom": f"POINT({sx} {sy})",
+                "geom": f"POINT({sx:.6f} {sy:.6f})",
             }
         )
         next_sid += 1
@@ -213,25 +214,29 @@ def enrich_logistics(db: Database):
     db.insert_many("couriers", new_couriers, rebuild_index=True)
     db.insert_many("vehicles", new_vehicles, rebuild_index=True)
 
-    # 3. 扩充配送路径至 40 条
+    # 3. 扩充配送路径至 40 条（平滑辐射折线）
     existing_rt = db.select_all("routes")
     next_rid = max(r["route_id"] for r in existing_rt) + 1
     new_rt = []
     for _ in range(35):
         s = rng.choice(all_st)
         sx, sy = st_coords[s["station_id"]]
-        p2x = round(max(2, min(98, sx + rng.uniform(-18, 18))), 2)
-        p2y = round(max(2, min(98, sy + rng.uniform(-18, 18))), 2)
-        p3x = round(max(2, min(98, p2x + rng.uniform(-15, 15))), 2)
-        p3y = round(max(2, min(98, p2y + rng.uniform(-15, 15))), 2)
-        length = round((math.hypot(p2x - sx, p2y - sy) + math.hypot(p3x - p2x, p3y - p2y)) * 0.25, 2)
+        ang = rng.uniform(0, 2 * math.pi)
+        step1 = rng.uniform(0.008, 0.016)
+        p2x = round(max(120.088, min(120.226, sx + math.cos(ang) * step1)), 6)
+        p2y = round(max(30.238, min(30.336, sy + math.sin(ang) * step1 * 0.85)), 6)
+        ang2 = ang + rng.uniform(-0.5, 0.5)
+        step2 = rng.uniform(0.006, 0.014)
+        p3x = round(max(120.088, min(120.226, p2x + math.cos(ang2) * step2)), 6)
+        p3y = round(max(30.238, min(30.336, p2y + math.sin(ang2) * step2 * 0.85)), 6)
+        dist_km = round((SpatialEngine.haversine_m((sx, sy), (p2x, p2y)) + SpatialEngine.haversine_m((p2x, p2y), (p3x, p3y))) / 1000.0, 2)
         new_rt.append(
             {
                 "route_id": next_rid,
                 "route_name": f"{s['station_name'][:4]}干线-{next_rid}",
                 "station_id": s["station_id"],
-                "length_km": max(1.2, length),
-                "geom": f"LINESTRING({sx} {sy}, {p2x} {p2y}, {p3x} {p3y})",
+                "length_km": max(1.0, dist_km),
+                "geom": f"LINESTRING({sx:.6f} {sy:.6f}, {p2x:.6f} {p2y:.6f}, {p3x:.6f} {p3y:.6f})",
             }
         )
         next_rid += 1
@@ -257,20 +262,23 @@ def enrich_logistics(db: Database):
         next_aid += 1
     db.insert_many("courier_routes", new_cr, rebuild_index=True)
 
-    # 5. 扩充快递订单收货点至 460 笔（形成 6 个城市热点簇 + 随机散点，总库记录达 660+）
+    # 5. 扩充快递订单收货点至 460 笔（真实杭州 6 大商圈/园区高斯聚集热点）
     existing_ord = db.select_all("orders")
     next_oid = max(r["order_id"] for r in existing_ord) + 1
-    hotspots = [(22, 24), (76, 26), (38, 76), (78, 82), (16, 42), (62, 42)]
+    hotspots = [
+        (1, 120.120, 30.264), (1, 120.142, 30.272),
+        (2, 120.195, 30.258), (2, 120.175, 30.270),
+        (3, 120.136, 30.314), (3, 120.190, 30.318),
+    ]
     new_ord = []
     for i in range(452):
         s = rng.choice(all_st)
         if i % 4 != 0:
-            hx, hy = rng.choice(hotspots)
-            ox = round(max(1.5, min(98.5, rng.gauss(hx, 7.8))), 2)
-            oy = round(max(1.5, min(98.5, rng.gauss(hy, 7.8))), 2)
+            zid, hx, hy = rng.choice(hotspots)
+            ox, oy = _sample_point_in_polygon(rng, zones[zid], jitter_center=(hx, hy), sigma=0.009)
         else:
-            ox = round(rng.uniform(3, 97), 2)
-            oy = round(rng.uniform(3, 97), 2)
+            zid = rng.choice([1, 2, 3])
+            ox, oy = _sample_point_in_polygon(rng, zones[zid])
         new_ord.append(
             {
                 "order_id": next_oid,
@@ -278,7 +286,7 @@ def enrich_logistics(db: Database):
                 "weight_kg": round(rng.uniform(0.5, 25.0), 1),
                 "status": rng.choices(["已签收", "配送中", "待揽收", "异常"], weights=[55, 28, 13, 4])[0],
                 "station_id": s["station_id"],
-                "geom": f"POINT({ox} {oy})",
+                "geom": f"POINT({ox:.6f} {oy:.6f})",
             }
         )
         next_oid += 1
