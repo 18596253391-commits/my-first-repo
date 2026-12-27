@@ -259,13 +259,37 @@
       box-shadow: var(--shadow-float);
     }
 
-    /* Bottom Floating Analysis Drawer */
+    /* Bottom Floating Analysis & Attribute Table Drawer */
     .result-drawer {
       position: absolute; bottom: 16px; left: 276px; right: 328px;
-      z-index: 25; max-height: 260px; display: none;
+      z-index: 25; max-height: 300px; display: none;
     }
     .result-drawer.open { display: flex; }
-    .result-drawer .panel-body { padding: 0; max-height: 210px; }
+    .result-drawer .panel-body { padding: 0; max-height: 245px; }
+
+    /* ArcGIS-style Layer Right-Click Context Menu */
+    .ctx-menu {
+      position: fixed; z-index: 150; min-width: 192px;
+      background: var(--canvas); border: 1px solid var(--hairline);
+      border-radius: var(--radius-md); padding: 5px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+      display: none; flex-direction: column; gap: 2px;
+    }
+    .ctx-menu.open { display: flex; }
+    .ctx-head {
+      padding: 5px 9px 6px; font-family: var(--font-mono); font-size: 11px;
+      color: var(--mute); border-bottom: 1px solid var(--hairline); margin-bottom: 3px;
+    }
+    .ctx-item {
+      width: 100%; border: none; background: transparent; text-align: left;
+      padding: 7px 9px; border-radius: var(--radius-sm);
+      font-family: inherit; font-size: 12.5px; color: var(--ink);
+      cursor: pointer; transition: background 0.12s;
+    }
+    .ctx-item:hover { background: var(--canvas-soft); }
+    .ctx-item.danger { color: var(--danger); }
+    .ctx-item.danger:hover { background: #fff5f5; }
+    .ctx-sep { height: 1px; background: var(--hairline); margin: 3px 4px; }
 
     /* ==================== Workspace Views (CRUD / Index / Adv) ==================== */
     .workspace { height: 100%; overflow-y: auto; padding: 24px 28px; }
@@ -457,6 +481,7 @@
             <span class="panel-caption" id="coordModeTag">-</span>
           </div>
           <div class="panel-body">
+            <div style="font-size:11px;color:var(--mute);margin-bottom:6px;padding:0 4px;">右键任意图层可打开属性表增删改</div>
             <div id="layerTree"></div>
             <div class="section-sep">
               <div class="micro-label">Basemap</div>
@@ -646,6 +671,9 @@
     </div>
   </div>
 
+  <!-- ArcGIS-Style Layer Right-Click Context Menu -->
+  <div class="ctx-menu" id="layerCtxMenu"></div>
+
   <div class="toast" id="toast"></div>
 
   <script>
@@ -665,6 +693,109 @@
     let currentTool = "buffer";
     let pickedPoint = null;
     const CLUSTER_COLORS = ["#0070f3", "#7928ca", "#ee0000", "#f5a623", "#29bc9b", "#ff0080"];
+
+    let mapAttrTable = null;
+
+    function openLayerContextMenu(e, tableName) {
+      e.preventDefault();
+      e.stopPropagation();
+      const menu = document.getElementById("layerCtxMenu");
+      menu.innerHTML = `
+        <div class="ctx-head">图层 · ${escapeHtml(tableName)}</div>
+        <button class="ctx-item" onclick="closeLayerContextMenu(); openLayerAttributeTable('${escapeHtml(tableName)}')">打开属性表（增删改）</button>
+        <button class="ctx-item" onclick="closeLayerContextMenu(); zoomToLayer('${escapeHtml(tableName)}')">缩放至该图层</button>
+        <div class="ctx-sep"></div>
+        <button class="ctx-item" onclick="closeLayerContextMenu(); openLayerAttrAndModal('${escapeHtml(tableName)}', 'insert')">+ 新增要素记录</button>
+        <button class="ctx-item" onclick="closeLayerContextMenu(); openLayerAttrAndModal('${escapeHtml(tableName)}', 'add_col')">+ 新增属性字段</button>
+        <button class="ctx-item" onclick="closeLayerContextMenu(); openLayerAttrAndModal('${escapeHtml(tableName)}', 'drop_col')">删除属性字段</button>
+        <div class="ctx-sep"></div>
+        <button class="ctx-item" onclick="closeLayerContextMenu(); jumpToCatalogTable('${escapeHtml(tableName)}')">在数据管理全屏打开</button>
+        <button class="ctx-item danger" onclick="closeLayerContextMenu(); dropTableByName('${escapeHtml(tableName)}')">删除该图层表</button>
+      `;
+      menu.style.left = Math.min(e.clientX, window.innerWidth - 210) + "px";
+      menu.style.top = Math.min(e.clientY, window.innerHeight - 260) + "px";
+      menu.classList.add("open");
+    }
+
+    function closeLayerContextMenu() {
+      const m = document.getElementById("layerCtxMenu");
+      if (m) m.classList.remove("open");
+    }
+    document.addEventListener("click", closeLayerContextMenu);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLayerContextMenu(); });
+
+    function zoomToLayer(tableName) {
+      const lyr = leafletLayers[tableName];
+      if (lyr && lyr.getBounds && lyr.getBounds().isValid()) {
+        map.fitBounds(lyr.getBounds(), { padding: [56, 56] });
+      }
+    }
+
+    function jumpToCatalogTable(tableName) {
+      document.querySelectorAll(".nav-tab").forEach(b => b.classList.toggle("active", b.dataset.view === "view-crud"));
+      document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-crud"));
+      selectCatalogTable(tableName);
+    }
+
+    async function openLayerAttrAndModal(tableName, action) {
+      await openLayerAttributeTable(tableName);
+      if (action === "insert") openInsertModal();
+      else if (action === "add_col") openAddColumnModal();
+      else if (action === "drop_col") openDropColumnModal();
+    }
+
+    async function openLayerAttributeTable(tableName, q = "", overrideSql = null) {
+      mapAttrTable = tableName;
+      document.getElementById("crudTableSelect").value = tableName;
+      renderCatalogList(tableName);
+      const res = await fetch(`/api/${currentSys}/table/${tableName}/query`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ q: (q || "").trim(), strategy: "auto" }),
+      });
+      crudCache = await res.json();
+      const sqlText = overrideSql || crudCache.sql || `SELECT * FROM ${tableName};`;
+
+      // Attach _fly coordinate from loaded GeoJSON layer so clicking any row flies to the feature
+      const lyrObj = currentLayersData?.layers.find(l => l.table === tableName);
+      const flyMap = {};
+      if (lyrObj) {
+        lyrObj.geojson.features.forEach(f => {
+          const g = f.geometry;
+          if (!g) return;
+          let pt = null;
+          if (g.type === "Point") pt = g.coordinates;
+          else if (g.type === "LineString" && g.coordinates.length) pt = g.coordinates[Math.floor(g.coordinates.length / 2)];
+          else if (g.type === "Polygon" && g.coordinates[0]?.length) pt = g.coordinates[0][0];
+          if (pt) flyMap[String(f.properties._pk)] = pt;
+        });
+      }
+      const rowsWithFly = crudCache.rows.map(r => {
+        const pt = flyMap[String(r[crudCache.primary_key])];
+        return pt ? { ...r, _fly: pt } : r;
+      });
+
+      document.getElementById("gisResultMeta").innerHTML = `
+        <span class="tag-pill spatial" style="font-size:11px;">属性表 · ${escapeHtml(tableName)}</span>
+        <input type="text" id="mapAttrSearch" value="${escapeHtml(q)}" placeholder="编号 / 范围 / 关键字..." style="width:150px;height:26px;font-size:12px;" onkeydown="if(event.key==='Enter') openLayerAttributeTable('${escapeHtml(tableName)}', this.value)" />
+        <button class="btn btn-sm" onclick="openLayerAttributeTable('${escapeHtml(tableName)}', document.getElementById('mapAttrSearch').value)">查</button>
+        <button class="btn btn-sm btn-primary" onclick="openInsertModal()">+ 新增</button>
+        <button class="btn btn-sm" onclick="openAddColumnModal()">+ 字段</button>
+        <code class="sql-inline" style="max-width:260px;" title="${escapeHtml(sqlText)}">${escapeHtml(sqlText)}</code>
+        <span class="panel-caption" style="flex-shrink:0;">${crudCache.total} 行</span>
+      `;
+      renderTableHTML("gisResultTable", rowsWithFly, {
+        columns: crudCache.columns,
+        primaryKey: crudCache.primary_key,
+        allowActions: true,
+      });
+      document.getElementById("resultDrawer").classList.add("open");
+    }
+
+    async function dropTableByName(tname) {
+      document.getElementById("crudTableSelect").value = tname;
+      await dropCurrentTable();
+    }
 
     function showToast(msg) {
       const el = document.getElementById("toast");
@@ -703,7 +834,7 @@
         });
         if (opts.allowActions) {
           const pkVal = r[opts.primaryKey];
-          html += `<td style="white-space:nowrap;">
+          html += `<td style="white-space:nowrap;" onclick="event.stopPropagation()">
             <button class="btn btn-sm" onclick="openEditModal(${idx})">编辑</button>
             <button class="btn btn-sm btn-danger" onclick="deleteRow('${encodeURIComponent(pkVal)}')">删除</button>
           </td>`;
@@ -841,6 +972,8 @@
 
         const item = document.createElement("label");
         item.className = "layer-item";
+        item.title = "右键打开属性表 / 增删改 / 缩放至图层";
+        item.oncontextmenu = (e) => openLayerContextMenu(e, lyr.table);
         item.innerHTML = `
           <div class="layer-left">
             <input type="checkbox" checked onchange="toggleLayer('${lyr.table}', this.checked)" />
@@ -873,6 +1006,7 @@
     }
 
     function closeResultDrawer() {
+      mapAttrTable = null;
       document.getElementById("resultDrawer").classList.remove("open");
     }
 
@@ -1339,6 +1473,7 @@
       const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       const data = await res.json();
       if (!res.ok || data.error) { showToast("操作失败：" + (data.error || "未知错误")); return; }
+      const wasMapAttr = mapAttrTable;
       closeDdlModal();
       showToast(data.message || "操作成功");
       await switchSystem(currentSys);
@@ -1347,6 +1482,9 @@
         renderCatalogList(targetAfter);
       }
       await runUnifiedQuery(data.sql);
+      if (wasMapAttr && currentMeta.tables.some(t => t.name === wasMapAttr)) {
+        await openLayerAttributeTable(wasMapAttr, "", data.sql);
+      }
     }
 
     async function dropCurrentTable() {
@@ -1431,23 +1569,29 @@
       const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const data = await res.json();
       if (!res.ok || data.error) { showToast("操作被拦截：" + (data.error || "未知错误")); return; }
+      const wasMapAttr = mapAttrTable;
       closeRecordModal();
       showToast(data.message || "已保存");
       await switchSystem(currentSys);
       document.getElementById("crudTableSelect").value = tname;
+      renderCatalogList(tname);
       await runUnifiedQuery(data.sql);
+      if (wasMapAttr) await openLayerAttributeTable(tname, "", data.sql);
     }
 
     async function deleteRow(encodedPk) {
       const pk = decodeURIComponent(encodedPk);
       const tname = document.getElementById("crudTableSelect").value;
       if (!confirm(`确定删除 ${tname} 主键 ${pk} 的记录？`)) return;
+      const wasMapAttr = mapAttrTable;
       const res = await fetch(`/api/${currentSys}/table/${tname}/delete`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pk }) });
       const data = await res.json();
       showToast(data.message);
       await switchSystem(currentSys);
       document.getElementById("crudTableSelect").value = tname;
+      renderCatalogList(tname);
       await runUnifiedQuery(data.sql);
+      if (wasMapAttr) await openLayerAttributeTable(tname, "", data.sql);
     }
 
     async function runPreset(presetId) {
