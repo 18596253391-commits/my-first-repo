@@ -259,13 +259,40 @@
       box-shadow: var(--shadow-float);
     }
 
-    /* Bottom Floating Analysis & Attribute Table Drawer */
+    /* Bottom Floating Analysis & Attribute Table Drawer (Resizable & Expandable) */
     .result-drawer {
       position: absolute; bottom: 16px; left: 276px; right: 328px;
-      z-index: 25; max-height: 300px; display: none;
+      height: 300px; min-height: 160px; max-height: calc(100% - 32px);
+      z-index: 25; display: none;
+      flex-direction: column;
     }
     .result-drawer.open { display: flex; }
-    .result-drawer .panel-body { padding: 0; max-height: 245px; }
+    .result-drawer.expanded {
+      left: 16px !important; right: 16px !important;
+      top: 16px !important; bottom: 16px !important;
+      height: auto !important; max-height: none !important;
+      width: auto !important; z-index: 40;
+    }
+    .result-drawer .panel-body {
+      padding: 0; flex: 1; min-height: 0; max-height: none; overflow: auto;
+    }
+    .drawer-resize-handle {
+      height: 7px; cursor: ns-resize; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: transparent;
+    }
+    .drawer-resize-handle::after {
+      content: ""; width: 38px; height: 3px; border-radius: 999px;
+      background: var(--hairline-strong); transition: background 0.12s;
+    }
+    .drawer-resize-handle:hover::after { background: var(--ink); }
+    .drawer-sql-bar {
+      padding: 5px 14px; background: var(--canvas-soft);
+      border-bottom: 1px solid var(--hairline);
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; font-family: var(--font-mono); font-size: 11.5px; color: var(--mute);
+      flex-shrink: 0;
+    }
 
     /* ArcGIS-style Layer Right-Click Context Menu */
     .ctx-menu {
@@ -561,12 +588,17 @@
         <!-- Bottom-Left Coordinate Pill -->
         <div class="coord-pill" id="cursorCoord">Click map to pick coordinates</div>
 
-        <!-- Bottom Result Drawer -->
+        <!-- Bottom Result & Attribute Table Drawer (Draggable Height + Expand/Restore) -->
         <div class="float-panel result-drawer" id="resultDrawer">
-          <div class="panel-head">
-            <div id="gisResultMeta" style="display:flex;align-items:center;gap:10px;overflow:hidden;"></div>
-            <button class="btn btn-sm" onclick="closeResultDrawer()">收起</button>
+          <div class="drawer-resize-handle" id="drawerResizeHandle" title="上下拖动调整属性表高度"></div>
+          <div class="panel-head" style="padding:8px 14px;gap:8px;flex-wrap:wrap;">
+            <div id="gisResultMeta" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;min-width:0;"></div>
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+              <button class="btn btn-sm" id="drawerExpandBtn" onclick="toggleDrawerExpand()">放大</button>
+              <button class="btn btn-sm" onclick="closeResultDrawer()">收起</button>
+            </div>
           </div>
+          <div class="drawer-sql-bar" id="drawerSqlBar" style="display:none;"></div>
           <div class="panel-body" id="gisResultTable"></div>
         </div>
       </div>
@@ -777,12 +809,17 @@
 
       document.getElementById("gisResultMeta").innerHTML = `
         <span class="tag-pill spatial" style="font-size:11px;">属性表 · ${escapeHtml(tableName)}</span>
-        <input type="text" id="mapAttrSearch" value="${escapeHtml(q)}" placeholder="编号 / 范围 / 关键字..." style="width:150px;height:26px;font-size:12px;" onkeydown="if(event.key==='Enter') openLayerAttributeTable('${escapeHtml(tableName)}', this.value)" />
+        <input type="text" id="mapAttrSearch" value="${escapeHtml(q)}" placeholder="编号 / 范围 / 关键字..." style="width:165px;height:26px;font-size:12px;" onkeydown="if(event.key==='Enter') openLayerAttributeTable('${escapeHtml(tableName)}', this.value)" />
         <button class="btn btn-sm" onclick="openLayerAttributeTable('${escapeHtml(tableName)}', document.getElementById('mapAttrSearch').value)">查</button>
         <button class="btn btn-sm btn-primary" onclick="openInsertModal()">+ 新增</button>
         <button class="btn btn-sm" onclick="openAddColumnModal()">+ 字段</button>
-        <code class="sql-inline" style="max-width:260px;" title="${escapeHtml(sqlText)}">${escapeHtml(sqlText)}</code>
-        <span class="panel-caption" style="flex-shrink:0;">${crudCache.total} 行</span>
+        <button class="btn btn-sm" onclick="openDropColumnModal()">删字段</button>
+      `;
+      const sqlBar = document.getElementById("drawerSqlBar");
+      sqlBar.style.display = "flex";
+      sqlBar.innerHTML = `
+        <code class="sql-inline" title="${escapeHtml(sqlText)}">${escapeHtml(sqlText)}</code>
+        <span style="flex-shrink:0;">共 ${crudCache.total} 行 · ${crudCache.cost_ms} ms</span>
       `;
       renderTableHTML("gisResultTable", rowsWithFly, {
         columns: crudCache.columns,
@@ -1007,8 +1044,43 @@
 
     function closeResultDrawer() {
       mapAttrTable = null;
-      document.getElementById("resultDrawer").classList.remove("open");
+      const d = document.getElementById("resultDrawer");
+      d.classList.remove("open", "expanded");
+      const btn = document.getElementById("drawerExpandBtn");
+      if (btn) btn.textContent = "放大";
     }
+
+    function toggleDrawerExpand() {
+      const d = document.getElementById("resultDrawer");
+      const expanded = d.classList.toggle("expanded");
+      const btn = document.getElementById("drawerExpandBtn");
+      if (btn) btn.textContent = expanded ? "还原" : "放大";
+    }
+
+    // Top-edge drag to freely resize drawer height
+    (function initDrawerResize() {
+      let dragging = false, startY = 0, startH = 0;
+      document.addEventListener("mousedown", (e) => {
+        if (!e.target.closest("#drawerResizeHandle")) return;
+        const d = document.getElementById("resultDrawer");
+        if (d.classList.contains("expanded")) return;
+        dragging = true;
+        startY = e.clientY;
+        startH = d.getBoundingClientRect().height;
+        document.body.style.userSelect = "none";
+      });
+      document.addEventListener("mousemove", (e) => {
+        if (!dragging) return;
+        const d = document.getElementById("resultDrawer");
+        const nextH = Math.max(160, Math.min(window.innerHeight - 100, startH + (startY - e.clientY)));
+        d.style.height = nextH + "px";
+      });
+      document.addEventListener("mouseup", () => {
+        if (!dragging) return;
+        dragging = false;
+        document.body.style.userSelect = "";
+      });
+    })();
 
     // ==================== Toolbox ====================
     function onToolChange() {
@@ -1300,10 +1372,14 @@
         renderGenericOverlay(data);
       }
 
+      mapAttrTable = null;
       document.getElementById("gisResultMeta").innerHTML = `
-        <code class="sql-inline" title="${escapeHtml(data.algo)}">${escapeHtml(data.algo)}</code>
-        <span class="panel-caption" style="flex-shrink:0;">${data.count} 条 · ${data.cost_ms} ms</span>
+        <span class="tag-pill" style="font-size:11px;">分析结果</span>
+        <span class="panel-caption" style="flex-shrink:0;">共 ${data.count} 条 · ${data.cost_ms} ms</span>
       `;
+      const sqlBar = document.getElementById("drawerSqlBar");
+      sqlBar.style.display = "flex";
+      sqlBar.innerHTML = `<code class="sql-inline" title="${escapeHtml(data.algo)}">${escapeHtml(data.algo)}</code>`;
       renderTableHTML("gisResultTable", data.rows);
       document.getElementById("resultDrawer").classList.add("open");
     }
