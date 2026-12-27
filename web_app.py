@@ -352,6 +352,105 @@ def api_update(sys_key: str, table_name: str):
     )
 
 
+@app.route("/api/<sys_key>/tables/create", methods=["POST"])
+def api_create_table(sys_key: str):
+    """类 ArcGIS 目录树新建数据表/空间要素类"""
+    db = get_db(sys_key)
+    body = request.get_json(force=True) or {}
+    tname = str(body.get("table_name") or "").strip()
+    pk = str(body.get("primary_key") or "id").strip()
+    geom_col = str(body.get("geom_col") or "").strip() or None
+    raw_cols = body.get("columns") or []
+    if isinstance(raw_cols, str):
+        cols = [c.strip() for c in raw_cols.replace("，", ",").split(",") if c.strip()]
+    else:
+        cols = [str(c).strip() for c in raw_cols if str(c).strip()]
+    if not tname:
+        return jsonify({"error": "表名不能为空"}), 400
+    if tname in db.tables:
+        return jsonify({"error": f"数据表 '{tname}' 已存在"}), 400
+    if pk not in cols:
+        cols = [pk] + cols
+    if geom_col and geom_col not in cols:
+        cols.append(geom_col)
+
+    t0 = time.perf_counter()
+    db.create_table(tname, pk, cols, geom_col=geom_col)
+    cost_ms = round((time.perf_counter() - t0) * 1000, 3)
+    col_defs = ", ".join(
+        f"{c} PRIMARY KEY" if c == pk else (f"{c} GEOMETRY" if c == geom_col else f"{c} TEXT")
+        for c in cols
+    )
+    return jsonify(
+        {
+            "ok": True,
+            "table_name": tname,
+            "cost_ms": cost_ms,
+            "sql": f"CREATE TABLE {tname} ({col_defs});",
+            "message": f"已新建数据表 {tname}",
+        }
+    )
+
+
+@app.route("/api/<sys_key>/tables/<table_name>/drop", methods=["POST"])
+def api_drop_table(sys_key: str, table_name: str):
+    """类 ArcGIS 目录树删除整张数据表"""
+    db = get_db(sys_key)
+    if len(db.tables) <= 1:
+        return jsonify({"error": "当前数据库至少需保留 1 张数据表"}), 400
+    t0 = time.perf_counter()
+    db.drop_table(table_name)
+    cost_ms = round((time.perf_counter() - t0) * 1000, 3)
+    return jsonify(
+        {
+            "ok": True,
+            "cost_ms": cost_ms,
+            "sql": f"DROP TABLE {table_name};",
+            "message": f"已删除数据表 {table_name}",
+        }
+    )
+
+
+@app.route("/api/<sys_key>/tables/<table_name>/columns/add", methods=["POST"])
+def api_add_column(sys_key: str, table_name: str):
+    """类 ArcGIS 属性表新增字段"""
+    db = get_db(sys_key)
+    body = request.get_json(force=True) or {}
+    col_name = str(body.get("col_name") or "").strip()
+    default_val = parse_value(body.get("default_val"))
+    t0 = time.perf_counter()
+    db.add_column(table_name, col_name, default_val=default_val)
+    cost_ms = round((time.perf_counter() - t0) * 1000, 3)
+    def_sql = "" if default_val is None else f" DEFAULT '{default_val}'" if isinstance(default_val, str) else f" DEFAULT {default_val}"
+    return jsonify(
+        {
+            "ok": True,
+            "cost_ms": cost_ms,
+            "sql": f"ALTER TABLE {table_name} ADD COLUMN {col_name}{def_sql};",
+            "message": f"已在 {table_name} 新增字段 {col_name}",
+        }
+    )
+
+
+@app.route("/api/<sys_key>/tables/<table_name>/columns/drop", methods=["POST"])
+def api_drop_column(sys_key: str, table_name: str):
+    """类 ArcGIS 属性表删除字段"""
+    db = get_db(sys_key)
+    body = request.get_json(force=True) or {}
+    col_name = str(body.get("col_name") or "").strip()
+    t0 = time.perf_counter()
+    db.drop_column(table_name, col_name)
+    cost_ms = round((time.perf_counter() - t0) * 1000, 3)
+    return jsonify(
+        {
+            "ok": True,
+            "cost_ms": cost_ms,
+            "sql": f"ALTER TABLE {table_name} DROP COLUMN {col_name};",
+            "message": f"已从 {table_name} 删除字段 {col_name}",
+        }
+    )
+
+
 @app.route("/api/<sys_key>/reset", methods=["POST"])
 def api_reset(sys_key: str):
     cfg = SYSTEMS[sys_key]

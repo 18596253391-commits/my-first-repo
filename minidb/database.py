@@ -68,14 +68,74 @@ class Database:
         geom_col: Optional[str] = None,
     ):
         """创建新表（若已存在则覆盖结构定义）"""
-        if primary_key not in columns:
-            raise ValueError(f"主键 '{primary_key}' 必须包含在 columns 中")
-        storage = TableStorage(self.db_dir, table_name, primary_key, columns, geom_col)
-        storage.save_schema()
-        self.tables[table_name] = storage
-        self.indexes[table_name] = IndexManager(
-            self.db_dir, table_name, primary_key, self.sort_type, self.locate_type
-        )
+        with self._lock:
+            if primary_key not in columns:
+                raise ValueError(f"主键 '{primary_key}' 必须包含在 columns 中")
+            if geom_col and geom_col not in columns:
+                columns = list(columns) + [geom_col]
+            storage = TableStorage(self.db_dir, table_name, primary_key, list(columns), geom_col)
+            storage.save_schema()
+            if not os.path.exists(storage.data_path):
+                with open(storage.data_path, "wb"):
+                    pass
+            self.tables[table_name] = storage
+            self.indexes[table_name] = IndexManager(
+                self.db_dir, table_name, primary_key, self.sort_type, self.locate_type
+            )
+            self.rebuild_indexes(table_name)
+
+    def drop_table(self, table_name: str) -> None:
+        """删除整张数据表及其磁盘上的 .schema.json / .dat / .idx / .hidx 文件"""
+        with self._lock:
+            storage = self._get_table(table_name)
+            idx_mgr = self.indexes.get(table_name)
+            paths = [storage.schema_path, storage.data_path]
+            if idx_mgr:
+                paths.extend([idx_mgr.ordered_idx_path, idx_mgr.hash_idx_path])
+            for p in paths:
+                if p and os.path.exists(p):
+                    os.remove(p)
+            self.tables.pop(table_name, None)
+            self.indexes.pop(table_name, None)
+
+    def add_column(self, table_name: str, col_name: str, default_val: Any = None) -> None:
+        """类 ArcGIS 属性表新增字段：更新 schema 并为已有记录补齐默认值"""
+        with self._lock:
+            storage = self._get_table(table_name)
+            col_name = col_name.strip()
+            if not col_name:
+                raise ValueError("字段名不能为空")
+            if col_name in storage.columns:
+                raise ValueError(f"字段 '{col_name}' 已存在于表 '{table_name}' 中")
+            rows = storage.scan_all()
+            storage.columns.append(col_name)
+            storage.save_schema()
+            with open(storage.data_path, "wb"):
+                pass
+            for r in rows:
+                r[col_name] = default_val
+                storage.insert_record(r)
+            self.rebuild_indexes(table_name)
+
+    def drop_column(self, table_name: str, col_name: str) -> None:
+        """类 ArcGIS 属性表删除字段（禁止删除主键与空间几何列）"""
+        with self._lock:
+            storage = self._get_table(table_name)
+            if col_name not in storage.columns:
+                raise ValueError(f"字段 '{col_name}' 不存在于表 '{table_name}' 中")
+            if col_name == storage.primary_key:
+                raise ValueError(f"禁止删除主键字段 '{col_name}'")
+            if storage.geom_col and col_name == storage.geom_col:
+                raise ValueError(f"禁止删除空间几何字段 '{col_name}'")
+            rows = storage.scan_all()
+            storage.columns = [c for c in storage.columns if c != col_name]
+            storage.save_schema()
+            with open(storage.data_path, "wb"):
+                pass
+            for r in rows:
+                r.pop(col_name, None)
+                storage.insert_record(r)
+            self.rebuild_indexes(table_name)
 
     def _has_pk_fast(self, table_name: str, pk_value: Any) -> bool:
         """优先通过散列索引 O(1) 判定主键是否存在；若索引尚未构建则回退扫描"""
