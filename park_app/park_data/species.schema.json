@@ -4,7 +4,12 @@
   "columns": [
     "species_id",
     "species_name",
+    "latin_name",
     "category",
+    "origin",
+    "flowering_season",
+    "leaf_type",
+    "water_requirement",
     "crown_density",
     "survival_rate"
   ],

@@ -110,7 +110,7 @@ class ParkApp(tk.Tk):
     def _reset_demo_data(self):
         self.db = init_park_db(reset=True)
         self._refresh_table_view()
-        messagebox.showinfo("提示", "已重置为初始 7 张表与索引数据！")
+        messagebox.showinfo("提示", "已重置为初始 17 张表与索引数据！")
 
     # ===================== Tab 2: 索引查询 =====================
     def _build_index_tab(self):
@@ -125,12 +125,12 @@ class ParkApp(tk.Tk):
 
         ttk.Label(bar, text="主键单值 / 下界：").pack(side=tk.LEFT, padx=4)
         self.idx_key1 = ttk.Entry(bar, width=10)
-        self.idx_key1.insert(0, "G02")
+        self.idx_key1.insert(0, "G002")
         self.idx_key1.pack(side=tk.LEFT, padx=4)
 
         ttk.Label(bar, text="区间上界：").pack(side=tk.LEFT, padx=4)
         self.idx_key2 = ttk.Entry(bar, width=10)
-        self.idx_key2.insert(0, "G06")
+        self.idx_key2.insert(0, "G006")
         self.idx_key2.pack(side=tk.LEFT, padx=4)
 
         ttk.Button(bar, text="有序索引单值查", command=self._run_ordered_single).pack(side=tk.LEFT, padx=4)
@@ -188,6 +188,12 @@ class ParkApp(tk.Tk):
             bar,
             text="查询视图：乔木林视图(arbor_view)",
             command=lambda: self._populate_tree(self.adv_tree, self.db.query_view("arbor_view")),
+        ).pack(side=tk.LEFT, padx=4)
+
+        ttk.Button(
+            bar,
+            text="查询视图：完好设施视图(intact_facility_view)",
+            command=lambda: self._populate_tree(self.adv_tree, self.db.query_view("intact_facility_view")),
         ).pack(side=tk.LEFT, padx=4)
 
         self.adv_tree = ttk.Treeview(self.tab_adv, show="headings", height=20)

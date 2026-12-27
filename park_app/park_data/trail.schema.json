@@ -1,0 +1,14 @@
+{
+  "table_name": "trail",
+  "primary_key": "trail_id",
+  "columns": [
+    "trail_id",
+    "park_id",
+    "name",
+    "length_m",
+    "width_m",
+    "surface",
+    "geom"
+  ],
+  "geom_col": "geom"
+}

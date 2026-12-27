@@ -1,4 +1,30 @@
-{"_deleted": false, "data": {"staff_id": "S01", "name": "王敏", "phone": "13807100001", "post": "园长", "team": "管理组"}}
-{"_deleted": false, "data": {"staff_id": "S02", "name": "李强", "phone": "13807100002", "post": "园艺工", "team": "养护一组"}}
-{"_deleted": false, "data": {"staff_id": "S03", "name": "赵芳", "phone": "13807100003", "post": "园艺工", "team": "养护二组"}}
-{"_deleted": false, "data": {"staff_id": "S04", "name": "陈杰", "phone": "13807100004", "post": "巡查员", "team": "巡查组"}}
+{"_deleted": false, "data": {"staff_id": "S01", "name": "王敏", "gender": "女", "age": 42, "phone": "13807100001", "post": "园长", "team": "管理组", "hire_date": "2010-03-01", "salary": 8500, "cert": "园林高级工程师"}}
+{"_deleted": false, "data": {"staff_id": "S02", "name": "李强", "gender": "男", "age": 39, "phone": "13807100002", "post": "副园长", "team": "管理组", "hire_date": "2012-07-15", "salary": 7600, "cert": "园林工程师"}}
+{"_deleted": false, "data": {"staff_id": "S03", "name": "赵芳", "gender": "女", "age": 35, "phone": "13807100003", "post": "园艺工", "team": "养护一组", "hire_date": "2016-04-10", "salary": 4800, "cert": "绿化工上岗证"}}
+{"_deleted": false, "data": {"staff_id": "S04", "name": "陈杰", "gender": "男", "age": 31, "phone": "13807100004", "post": "巡查员", "team": "巡查组", "hire_date": "2018-09-01", "salary": 4500, "cert": "安全员证"}}
+{"_deleted": false, "data": {"staff_id": "S05", "name": "刘伟", "gender": "男", "age": 44, "phone": "13807100005", "post": "园艺工", "team": "养护一组", "hire_date": "2014-05-20", "salary": 4900, "cert": "绿化工上岗证"}}
+{"_deleted": false, "data": {"staff_id": "S06", "name": "张丽", "gender": "女", "age": 28, "phone": "13807100006", "post": "园艺工", "team": "养护二组", "hire_date": "2020-03-08", "salary": 4600, "cert": "花卉工上岗证"}}
+{"_deleted": false, "data": {"staff_id": "S07", "name": "杨涛", "gender": "男", "age": 37, "phone": "13807100007", "post": "绿化工", "team": "养护二组", "hire_date": "2015-11-12", "salary": 4700, "cert": "绿化工上岗证"}}
+{"_deleted": false, "data": {"staff_id": "S08", "name": "黄静", "gender": "女", "age": 29, "phone": "13807100008", "post": "园艺工", "team": "养护三组", "hire_date": "2019-06-18", "salary": 4650, "cert": "花卉工上岗证"}}
+{"_deleted": false, "data": {"staff_id": "S09", "name": "周涛", "gender": "男", "age": 41, "phone": "13807100009", "post": "绿化工", "team": "养护三组", "hire_date": "2013-08-05", "salary": 4750, "cert": "绿化工上岗证"}}
+{"_deleted": false, "data": {"staff_id": "S10", "name": "吴丽", "gender": "女", "age": 33, "phone": "13807100010", "post": "巡查员", "team": "巡查组", "hire_date": "2017-04-22", "salary": 4500, "cert": "安全员证"}}
+{"_deleted": false, "data": {"staff_id": "S11", "name": "郑军", "gender": "男", "age": 36, "phone": "13807100011", "post": "园艺工", "team": "养护一组", "hire_date": "2016-09-30", "salary": 4850, "cert": "绿化工上岗证"}}
+{"_deleted": false, "data": {"staff_id": "S12", "name": "孙倩", "gender": "女", "age": 26, "phone": "13807100012", "post": "绿化工", "team": "养护二组", "hire_date": "2021-03-15", "salary": 4400, "cert": "绿化工上岗证"}}
+{"_deleted": false, "data": {"staff_id": "S13", "name": "冯磊", "gender": "男", "age": 30, "phone": "13807100013", "post": "园艺工", "team": "养护三组", "hire_date": "2019-10-08", "salary": 4600, "cert": "花卉工上岗证"}}
+{"_deleted": false, "data": {"staff_id": "S14", "name": "褚燕", "gender": "女", "age": 38, "phone": "13807100014", "post": "绿化工", "team": "养护一组", "hire_date": "2015-05-19", "salary": 4700, "cert": "绿化工上岗证"}}
+{"_deleted": false, "data": {"staff_id": "S15", "name": "卫东", "gender": "男", "age": 45, "phone": "13807100015", "post": "园艺工", "team": "养护二组", "hire_date": "2012-04-11", "salary": 4950, "cert": "绿化工上岗证"}}
+{"_deleted": false, "data": {"staff_id": "S16", "name": "蒋琳", "gender": "女", "age": 27, "phone": "13807100016", "post": "绿化工", "team": "养护三组", "hire_date": "2021-07-01", "salary": 4450, "cert": "绿化工上岗证"}}
+{"_deleted": false, "data": {"staff_id": "S17", "name": "沈鹏", "gender": "男", "age": 32, "phone": "13807100017", "post": "巡查员", "team": "巡查组", "hire_date": "2018-12-03", "salary": 4550, "cert": "安全员证"}}
+{"_deleted": false, "data": {"staff_id": "S18", "name": "韩雪", "gender": "女", "age": 34, "phone": "13807100018", "post": "园艺工", "team": "养护一组", "hire_date": "2017-08-26", "salary": 4700, "cert": "花卉工上岗证"}}
+{"_deleted": false, "data": {"staff_id": "S19", "name": "杨柳", "gender": "女", "age": 25, "phone": "13807100019", "post": "绿化工", "team": "养护二组", "hire_date": "2022-02-14", "salary": 4300, "cert": "绿化工上岗证"}}
+{"_deleted": false, "data": {"staff_id": "S20", "name": "朱晨", "gender": "男", "age": 39, "phone": "13807100020", "post": "绿化工", "team": "养护三组", "hire_date": "2014-10-20", "salary": 4750, "cert": "绿化工上岗证"}}
+{"_deleted": false, "data": {"staff_id": "S21", "name": "秦勇", "gender": "男", "age": 33, "phone": "13807100021", "post": "园艺工", "team": "养护一组", "hire_date": "2018-05-16", "salary": 4600, "cert": "绿化工上岗证"}}
+{"_deleted": false, "data": {"staff_id": "S22", "name": "尤静", "gender": "女", "age": 29, "phone": "13807100022", "post": "花卉工", "team": "养护二组", "hire_date": "2020-09-07", "salary": 4550, "cert": "花卉工上岗证"}}
+{"_deleted": false, "data": {"staff_id": "S23", "name": "许刚", "gender": "男", "age": 40, "phone": "13807100023", "post": "绿化工", "team": "养护三组", "hire_date": "2013-06-25", "salary": 4700, "cert": "绿化工上岗证"}}
+{"_deleted": false, "data": {"staff_id": "S24", "name": "何娟", "gender": "女", "age": 31, "phone": "13807100024", "post": "园艺工", "team": "养护一组", "hire_date": "2019-04-30", "salary": 4600, "cert": "绿化工上岗证"}}
+{"_deleted": false, "data": {"staff_id": "S25", "name": "吕鑫", "gender": "男", "age": 27, "phone": "13807100025", "post": "绿化工", "team": "养护二组", "hire_date": "2022-05-09", "salary": 4350, "cert": "绿化工上岗证"}}
+{"_deleted": false, "data": {"staff_id": "S26", "name": "施丹", "gender": "女", "age": 36, "phone": "13807100026", "post": "花卉工", "team": "养护三组", "hire_date": "2016-11-18", "salary": 4700, "cert": "花卉工上岗证"}}
+{"_deleted": false, "data": {"staff_id": "S27", "name": "孔辉", "gender": "男", "age": 43, "phone": "13807100027", "post": "巡查员", "team": "巡查组", "hire_date": "2011-03-28", "salary": 4800, "cert": "安全员证"}}
+{"_deleted": false, "data": {"staff_id": "S28", "name": "曹颖", "gender": "女", "age": 28, "phone": "13807100028", "post": "园艺工", "team": "养护一组", "hire_date": "2021-06-11", "salary": 4450, "cert": "花卉工上岗证"}}
+{"_deleted": false, "data": {"staff_id": "S29", "name": "严明", "gender": "男", "age": 35, "phone": "13807100029", "post": "绿化工", "team": "养护二组", "hire_date": "2017-10-22", "salary": 4650, "cert": "绿化工上岗证"}}
+{"_deleted": false, "data": {"staff_id": "S30", "name": "华罗庚", "gender": "男", "age": 30, "phone": "13807100030", "post": "园艺工", "team": "养护三组", "hire_date": "2020-08-19", "salary": 4550, "cert": "绿化工上岗证"}}

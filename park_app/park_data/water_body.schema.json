@@ -1,0 +1,15 @@
+{
+  "table_name": "water_body",
+  "primary_key": "water_id",
+  "columns": [
+    "water_id",
+    "park_id",
+    "name",
+    "water_type",
+    "area",
+    "depth_m",
+    "water_quality",
+    "geom"
+  ],
+  "geom_col": "geom"
+}

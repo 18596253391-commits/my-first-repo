@@ -7,6 +7,9 @@
     "species_id",
     "plant_date",
     "quantity",
+    "height_m",
+    "diameter_cm",
+    "source",
     "status"
   ],
   "geom_col": null

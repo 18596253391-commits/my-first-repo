@@ -4,10 +4,16 @@
   "columns": [
     "park_id",
     "name",
+    "district",
     "address",
+    "level",
     "area",
     "build_date",
+    "open_hours",
+    "ticket_price",
+    "phone",
     "manager_id",
+    "green_ratio",
     "geom"
   ],
   "geom_col": "geom"

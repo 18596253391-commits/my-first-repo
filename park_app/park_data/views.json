@@ -13,5 +13,20 @@
       "op": "==",
       "value": "乔木林"
     }
+  },
+  "intact_facility_view": {
+    "base_table": "facility",
+    "columns": [
+      "fac_id",
+      "park_id",
+      "fac_type",
+      "name",
+      "condition"
+    ],
+    "filter_rule": {
+      "col": "condition",
+      "op": "==",
+      "value": "完好"
+    }
   }
 }

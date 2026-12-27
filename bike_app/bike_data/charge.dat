@@ -1,3 +1,12 @@
 {"_deleted": false, "data": {"charge_id": 1, "staff_id": 5001, "campus_id": 1001, "start_date": "2025-09-01"}}
 {"_deleted": false, "data": {"charge_id": 2, "staff_id": 5002, "campus_id": 1001, "start_date": "2025-09-01"}}
 {"_deleted": false, "data": {"charge_id": 3, "staff_id": 5003, "campus_id": 1002, "start_date": "2025-09-01"}}
+{"_deleted": false, "data": {"charge_id": 4, "staff_id": 5006, "campus_id": 1002, "start_date": "2026-05-17"}}
+{"_deleted": false, "data": {"charge_id": 5, "staff_id": 5004, "campus_id": 1002, "start_date": "2025-12-20"}}
+{"_deleted": false, "data": {"charge_id": 6, "staff_id": 5007, "campus_id": 1002, "start_date": "2026-02-09"}}
+{"_deleted": false, "data": {"charge_id": 7, "staff_id": 5010, "campus_id": 1002, "start_date": "2025-12-20"}}
+{"_deleted": false, "data": {"charge_id": 8, "staff_id": 5005, "campus_id": 1001, "start_date": "2026-05-04"}}
+{"_deleted": false, "data": {"charge_id": 9, "staff_id": 5005, "campus_id": 1002, "start_date": "2025-11-11"}}
+{"_deleted": false, "data": {"charge_id": 10, "staff_id": 5002, "campus_id": 1002, "start_date": "2026-06-22"}}
+{"_deleted": false, "data": {"charge_id": 11, "staff_id": 5012, "campus_id": 1002, "start_date": "2026-04-25"}}
+{"_deleted": false, "data": {"charge_id": 12, "staff_id": 5003, "campus_id": 1001, "start_date": "2025-10-13"}}

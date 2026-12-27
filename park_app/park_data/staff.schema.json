@@ -4,9 +4,14 @@
   "columns": [
     "staff_id",
     "name",
+    "gender",
+    "age",
     "phone",
     "post",
-    "team"
+    "team",
+    "hire_date",
+    "salary",
+    "cert"
   ],
   "geom_col": null
 }

@@ -7,6 +7,10 @@
     "plot_type",
     "area",
     "plant_count",
+    "soil_type",
+    "exposure",
+    "irrigation",
+    "last_maintain_date",
     "geom"
   ],
   "geom_col": "geom"

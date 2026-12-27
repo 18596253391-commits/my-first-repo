@@ -1,0 +1,14 @@
+{
+  "table_name": "facility",
+  "primary_key": "fac_id",
+  "columns": [
+    "fac_id",
+    "park_id",
+    "fac_type",
+    "name",
+    "install_date",
+    "condition",
+    "geom"
+  ],
+  "geom_col": "geom"
+}

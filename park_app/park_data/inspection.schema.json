@@ -6,7 +6,10 @@
     "park_id",
     "staff_id",
     "i_date",
+    "weather",
+    "patrol_route",
     "result",
+    "score",
     "issue"
   ],
   "geom_col": null
