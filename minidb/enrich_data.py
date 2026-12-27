@@ -148,35 +148,82 @@ def enrich_bike(db: Database):
 
 
 def enrich_logistics(db: Database):
+    """将城市物流系统扩充至 660+ 条高质量空间与业务记录（保持全部主外键完整）"""
     rng = random.Random(202602)
-    zones = db.select_all("zones")
     existing_st = db.select_all("stations")
     next_sid = max(r["station_id"] for r in existing_st) + 1
 
+    # 1. 扩充物流网点至 20 个（覆盖 3 大片区）
     extra_stations = [
-        ("高新软件园站", 1, 14, 18), ("西湖科创站", 1, 38, 12), ("文三路集散点", 1, 18, 40), ("未来城分拨站", 1, 42, 38),
-        ("钱江新城网点", 2, 62, 14), ("城东火车站驿站", 2, 88, 15), ("商业中心北站", 2, 60, 42), ("滨江电商仓", 2, 90, 38),
-        ("大学城西区站", 3, 18, 72), ("拱墅物流枢纽", 3, 58, 66), ("城北冷链仓", 3, 28, 90), ("数字港网点", 3, 72, 90),
+        ("高新软件园站", 1, 14, 18), ("西湖科创站", 1, 38, 12), ("文三路集散点", 1, 18, 40),
+        ("未来城分拨站", 1, 42, 38), ("城西云谷站", 1, 8, 28), ("蒋村物流点", 1, 30, 44),
+        ("钱江新城网点", 2, 62, 14), ("城东火车站驿站", 2, 88, 15), ("商业中心北站", 2, 60, 42),
+        ("滨江电商仓", 2, 90, 38), ("四季青集配站", 2, 74, 34), ("城东空港转运站", 2, 94, 24),
+        ("大学城西区站", 3, 18, 72), ("拱墅物流枢纽", 3, 58, 66), ("城北冷链仓", 3, 28, 90),
+        ("数字港网点", 3, 72, 90),
     ]
     new_st = []
     for name, zid, sx, sy in extra_stations:
-        new_st.append({"station_id": next_sid, "station_name": name, "zone_id": zid, "capacity": rng.choice([300, 400, 500, 650]), "geom": f"POINT({sx} {sy})"})
+        new_st.append(
+            {
+                "station_id": next_sid,
+                "station_name": name,
+                "zone_id": zid,
+                "capacity": rng.choice([300, 400, 500, 650, 800]),
+                "geom": f"POINT({sx} {sy})",
+            }
+        )
         next_sid += 1
     db.insert_many("stations", new_st, rebuild_index=True)
     all_st = db.select_all("stations")
     st_coords = {s["station_id"]: Geometry.from_wkt(s["geom"]).centroid() for s in all_st}
 
-    # 扩充配送路径至 22 条
+    # 2. 扩充配送员（30名）与专车（30辆，严格 1:1 绑定）
+    existing_couriers = db.select_all("couriers")
+    existing_vehicles = db.select_all("vehicles")
+    next_cid = max(r["courier_id"] for r in existing_couriers) + 1
+    next_vid = max(r["vehicle_id"] for r in existing_vehicles) + 1
+    surnames = ["陈", "林", "黄", "周", "吴", "徐", "孙", "胡", "朱", "高", "郭", "何", "罗", "郑", "梁", "谢"]
+    given = ["磊", "洋", "勇", "艳", "杰", "娟", "涛", "明", "超", "秀", "霞", "平", "刚", "桂", "鹏", "辉"]
+    vtypes = [("电动三轮", 250), ("电动面包车", 800), ("轻型厢货", 1500), ("新能源冷链车", 1200)]
+
+    new_couriers, new_vehicles = [], []
+    for _ in range(25):
+        s = rng.choice(all_st)
+        vt, load_kg = rng.choice(vtypes)
+        new_couriers.append(
+            {
+                "courier_id": next_cid,
+                "name": rng.choice(surnames) + rng.choice(given),
+                "phone": f"138{rng.randint(10000000, 99999999)}",
+                "station_id": s["station_id"],
+            }
+        )
+        new_vehicles.append(
+            {
+                "vehicle_id": next_vid,
+                "plate_no": f"浙A·D{next_vid + 1000}",
+                "vehicle_type": vt,
+                "max_load_kg": load_kg,
+                "courier_id": next_cid,
+            }
+        )
+        next_cid += 1
+        next_vid += 1
+    db.insert_many("couriers", new_couriers, rebuild_index=True)
+    db.insert_many("vehicles", new_vehicles, rebuild_index=True)
+
+    # 3. 扩充配送路径至 40 条
     existing_rt = db.select_all("routes")
     next_rid = max(r["route_id"] for r in existing_rt) + 1
     new_rt = []
-    for i in range(17):
+    for _ in range(35):
         s = rng.choice(all_st)
         sx, sy = st_coords[s["station_id"]]
-        p2x = round(max(2, min(98, sx + rng.uniform(-16, 16))), 2)
-        p2y = round(max(2, min(98, sy + rng.uniform(-16, 16))), 2)
-        p3x = round(max(2, min(98, p2x + rng.uniform(-14, 14))), 2)
-        p3y = round(max(2, min(98, p2y + rng.uniform(-14, 14))), 2)
+        p2x = round(max(2, min(98, sx + rng.uniform(-18, 18))), 2)
+        p2y = round(max(2, min(98, sy + rng.uniform(-18, 18))), 2)
+        p3x = round(max(2, min(98, p2x + rng.uniform(-15, 15))), 2)
+        p3y = round(max(2, min(98, p2y + rng.uniform(-15, 15))), 2)
         length = round((math.hypot(p2x - sx, p2y - sy) + math.hypot(p3x - p2x, p3y - p2y)) * 0.25, 2)
         new_rt.append(
             {
@@ -190,25 +237,45 @@ def enrich_logistics(db: Database):
         next_rid += 1
     db.insert_many("routes", new_rt, rebuild_index=True)
 
-    # 扩充快递订单收货点至 ~150 笔（形成真实多簇热点分布）
+    # 4. 扩充排班记录至 80 条（M:N 配送员-路径）
+    all_couriers = db.select_all("couriers")
+    all_routes = db.select_all("routes")
+    existing_cr = db.select_all("courier_routes")
+    next_aid = max(r["assign_id"] for r in existing_cr) + 1
+    new_cr = []
+    for _ in range(74):
+        c = rng.choice(all_couriers)
+        r = rng.choice(all_routes)
+        new_cr.append(
+            {
+                "assign_id": next_aid,
+                "courier_id": c["courier_id"],
+                "route_id": r["route_id"],
+                "shift_date": f"2026-04-{rng.randint(1, 28):02d}",
+            }
+        )
+        next_aid += 1
+    db.insert_many("courier_routes", new_cr, rebuild_index=True)
+
+    # 5. 扩充快递订单收货点至 460 笔（形成 6 个城市热点簇 + 随机散点，总库记录达 660+）
     existing_ord = db.select_all("orders")
     next_oid = max(r["order_id"] for r in existing_ord) + 1
-    hotspots = [(22, 24), (76, 26), (38, 76), (78, 82), (16, 42)]
+    hotspots = [(22, 24), (76, 26), (38, 76), (78, 82), (16, 42), (62, 42)]
     new_ord = []
-    for i in range(142):
+    for i in range(452):
         s = rng.choice(all_st)
-        if i % 3 != 0:
+        if i % 4 != 0:
             hx, hy = rng.choice(hotspots)
-            ox = round(max(2, min(98, rng.gauss(hx, 8.5))), 2)
-            oy = round(max(2, min(98, rng.gauss(hy, 8.5))), 2)
+            ox = round(max(1.5, min(98.5, rng.gauss(hx, 7.8))), 2)
+            oy = round(max(1.5, min(98.5, rng.gauss(hy, 7.8))), 2)
         else:
-            ox = round(rng.uniform(4, 96), 2)
-            oy = round(rng.uniform(4, 96), 2)
+            ox = round(rng.uniform(3, 97), 2)
+            oy = round(rng.uniform(3, 97), 2)
         new_ord.append(
             {
                 "order_id": next_oid,
                 "receiver": f"客户-{next_oid}",
-                "weight_kg": round(rng.uniform(0.5, 24.0), 1),
+                "weight_kg": round(rng.uniform(0.5, 25.0), 1),
                 "status": rng.choices(["已签收", "配送中", "待揽收", "异常"], weights=[55, 28, 13, 4])[0],
                 "station_id": s["station_id"],
                 "geom": f"POINT({ox} {oy})",

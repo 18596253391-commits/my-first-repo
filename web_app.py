@@ -354,6 +354,8 @@ def api_update(sys_key: str, table_name: str):
 def api_reset(sys_key: str):
     cfg = SYSTEMS[sys_key]
     db = cfg["init_fn"](reset=True)
+    if sys_key == "logistics":
+        enrich_system(sys_key, db)
     DB_CACHE[sys_key] = db
     cfg["map_fn"](db, os.path.join(cfg["data_dir"], cfg["map_file"]))
     return jsonify({"ok": True, "message": "演示数据与索引已重置"})
