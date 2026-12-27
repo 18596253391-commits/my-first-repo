@@ -633,8 +633,71 @@
             <button class="btn btn-primary btn-pill" style="width:100%;" onclick="runGisTool()">运行分析</button>
           </div>
           <div class="panel-body" id="rightPaneTopic" style="display:none;">
-            <div class="tool-note" style="margin-bottom:10px;">一键执行跨表连接（Hash / Nested Loop）、嵌套子查询与视图消解，结果直接弹出在下方可缩放窗口并支持点击定位。</div>
-            <div id="presetBar"></div>
+            <div class="field">
+              <label>查询模式</label>
+              <select id="topicModeSelect" onchange="onTopicModeChange()">
+                <option value="join">自定义多表连接 · Join</option>
+                <option value="subquery">自定义嵌套子查询 · IN / NOT IN</option>
+                <option value="presets">一键业务专题 · Presets (4)</option>
+              </select>
+            </div>
+            <div id="topicJoinBox">
+              <div class="field-row">
+                <div class="field"><label>左表 A</label><select id="joinTableA" onchange="syncJoinCols()"></select></div>
+                <div class="field"><label>连接列 A</label><select id="joinColA"></select></div>
+              </div>
+              <div class="field-row">
+                <div class="field"><label>右表 B</label><select id="joinTableB" onchange="syncJoinCols()"></select></div>
+                <div class="field"><label>连接列 B</label><select id="joinColB"></select></div>
+              </div>
+              <div class="field">
+                <label>连接算法</label>
+                <select id="joinMethod">
+                  <option value="hash">哈希连接 · Hash Join O(M+N)</option>
+                  <option value="nested_loop">嵌套循环连接 · Nested Loop Join</option>
+                </select>
+              </div>
+              <button class="btn btn-primary btn-pill" style="width:100%;" onclick="runCustomJoin()">执行连接查询</button>
+            </div>
+
+            <div id="topicSubqueryBox" style="display:none;">
+              <div class="field-row">
+                <div class="field"><label>主表</label><select id="subOuterTable" onchange="syncSubCols()"></select></div>
+                <div class="field"><label>匹配列</label><select id="subOuterCol"></select></div>
+              </div>
+              <div class="field">
+                <label>嵌套关系</label>
+                <select id="subMode">
+                  <option value="in">IN（存在于子查询结果）</option>
+                  <option value="not_in">NOT IN（不在子查询结果）</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <div class="field"><label>子查询表</label><select id="subInnerTable" onchange="syncSubCols()"></select></div>
+                <div class="field"><label>子表返回列</label><select id="subInnerCol"></select></div>
+              </div>
+              <div class="field-row">
+                <div class="field"><label>子表筛选列</label><select id="subWhereCol"></select></div>
+                <div class="field"><label>运算符</label>
+                  <select id="subWhereOp">
+                    <option value="=">=</option>
+                    <option value="CONTAINS">包含 (LIKE)</option>
+                    <option value="!=">!=</option>
+                    <option value=">">&gt;</option>
+                    <option value=">=">&gt;=</option>
+                    <option value="<">&lt;</option>
+                    <option value="<=">&lt;=</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field"><label>筛选值（留空则不过滤子表）</label><input type="text" id="subWhereVal" placeholder="例如 电助力 / 需关注 / 10" /></div>
+              <button class="btn btn-primary btn-pill" style="width:100%;" onclick="runCustomSubquery()">执行嵌套子查询</button>
+            </div>
+
+            <div id="topicPresetsBox" style="display:none;">
+              <div class="tool-note" style="margin-bottom:10px;">一键执行当前数据库的 4 项预置专题（Hash Join / Nested Loop / Subquery / View）。</div>
+              <div id="presetBar"></div>
+            </div>
           </div>
         </aside>
 
@@ -1501,6 +1564,110 @@
       });
 
       await loadWebGisLayers();
+      populateTopicBuilders();
+    }
+
+    function onTopicModeChange() {
+      const m = document.getElementById("topicModeSelect").value;
+      document.getElementById("topicJoinBox").style.display = m === "join" ? "block" : "none";
+      document.getElementById("topicSubqueryBox").style.display = m === "subquery" ? "block" : "none";
+      document.getElementById("topicPresetsBox").style.display = m === "presets" ? "block" : "none";
+    }
+
+    function populateTopicBuilders() {
+      if (!currentMeta || !currentMeta.tables.length) return;
+      const opts = currentMeta.tables.map(t => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)} (${t.count})</option>`).join("");
+      const jA = document.getElementById("joinTableA");
+      const jB = document.getElementById("joinTableB");
+      const sO = document.getElementById("subOuterTable");
+      const sI = document.getElementById("subInnerTable");
+      if (!jA || !jB || !sO || !sI) return;
+      jA.innerHTML = opts; jB.innerHTML = opts;
+      sO.innerHTML = opts; sI.innerHTML = opts;
+      if (currentMeta.tables.length > 1) {
+        jB.selectedIndex = 1;
+        sI.selectedIndex = 1;
+      }
+      syncJoinCols();
+      syncSubCols();
+    }
+
+    function _fillColSelect(selId, cols, preferred = null) {
+      const el = document.getElementById(selId);
+      if (!el) return;
+      el.innerHTML = cols.map(c => `<option value="${escapeHtml(c)}" ${c === preferred ? "selected" : ""}>${escapeHtml(c)}</option>`).join("");
+    }
+
+    function syncJoinCols() {
+      const tA = currentMeta?.tables.find(t => t.name === document.getElementById("joinTableA")?.value);
+      const tB = currentMeta?.tables.find(t => t.name === document.getElementById("joinTableB")?.value);
+      if (!tA || !tB) return;
+      const common = tA.columns.find(c => c !== tA.geom_col && tB.columns.includes(c));
+      _fillColSelect("joinColA", tA.columns, common || tA.primary_key);
+      _fillColSelect("joinColB", tB.columns, common || tB.primary_key);
+    }
+
+    function syncSubCols() {
+      const tO = currentMeta?.tables.find(t => t.name === document.getElementById("subOuterTable")?.value);
+      const tI = currentMeta?.tables.find(t => t.name === document.getElementById("subInnerTable")?.value);
+      if (!tO || !tI) return;
+      const common = tO.columns.find(c => c !== tO.geom_col && tI.columns.includes(c));
+      _fillColSelect("subOuterCol", tO.columns, common || tO.primary_key);
+      _fillColSelect("subInnerCol", tI.columns, common || tI.primary_key);
+      const nonGeom = tI.columns.filter(c => c !== tI.geom_col);
+      _fillColSelect("subWhereCol", nonGeom, nonGeom.find(c => c !== (common || tI.primary_key)) || nonGeom[0]);
+    }
+
+    function showTopicDrawer(title, data) {
+      mapAttrTable = null;
+      const rowsWithFly = (data.rows || []).map(r => {
+        const pt = extractWktPoint(r);
+        return pt ? { ...r, _fly: pt } : r;
+      });
+      document.getElementById("gisResultMeta").innerHTML = `
+        <span class="tag-pill spatial" style="font-size:11px;">${escapeHtml(title)}</span>
+        <span class="panel-caption" style="flex-shrink:0;">共 ${data.count} 条 · ${data.cost_ms} ms</span>
+      `;
+      const sqlBar = document.getElementById("drawerSqlBar");
+      sqlBar.style.display = "flex";
+      sqlBar.innerHTML = `<code class="sql-inline" title="${escapeHtml(data.sql || data.desc)}">${escapeHtml(data.sql || data.desc)}</code>`;
+      renderTableHTML("gisResultTable", rowsWithFly);
+      document.getElementById("resultDrawer").classList.add("open");
+    }
+
+    async function runCustomJoin() {
+      const payload = {
+        table_a: document.getElementById("joinTableA").value,
+        col_a: document.getElementById("joinColA").value,
+        table_b: document.getElementById("joinTableB").value,
+        col_b: document.getElementById("joinColB").value,
+        method: document.getElementById("joinMethod").value,
+      };
+      const res = await fetch(`/api/${currentSys}/query/join`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) { showToast("连接失败：" + (data.error || "未知错误")); return; }
+      showTopicDrawer(`多表连接 · ${data.method}`, data);
+    }
+
+    async function runCustomSubquery() {
+      const payload = {
+        outer_table: document.getElementById("subOuterTable").value,
+        outer_col: document.getElementById("subOuterCol").value,
+        inner_table: document.getElementById("subInnerTable").value,
+        inner_col: document.getElementById("subInnerCol").value,
+        where_col: document.getElementById("subWhereCol").value,
+        where_op: document.getElementById("subWhereOp").value,
+        where_val: document.getElementById("subWhereVal").value,
+        mode: document.getElementById("subMode").value,
+      };
+      const res = await fetch(`/api/${currentSys}/query/subquery`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) { showToast("子查询失败：" + (data.error || "未知错误")); return; }
+      showTopicDrawer("自定义嵌套子查询", data);
     }
 
     let ddlMode = "create_table";

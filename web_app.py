@@ -490,6 +490,80 @@ def api_index_query(sys_key: str):
     return jsonify({"rows": rows, "count": len(rows), "cost_ms": cost_ms, "algo": algo})
 
 
+@app.route("/api/<sys_key>/query/join", methods=["POST"])
+def api_custom_join(sys_key: str):
+    """自定义多表连接：支持用户自由选择两张表、连接字段及算法（Hash Join / Nested Loop Join）"""
+    db = get_db(sys_key)
+    body = request.get_json(force=True) or {}
+    t_a = body["table_a"]
+    t_b = body["table_b"]
+    c_a = body["col_a"]
+    c_b = body["col_b"]
+    method = body.get("method", "hash")
+    if method not in ("hash", "nested_loop"):
+        method = "hash"
+
+    t0 = time.perf_counter()
+    rows = db.join(t_a, t_b, c_a, c_b, method=method)
+    cost_ms = round((time.perf_counter() - t0) * 1000, 3)
+    method_tag = "HASH JOIN" if method == "hash" else "NESTED LOOP JOIN"
+    sql = f"SELECT * FROM {t_a} JOIN {t_b} ON {t_a}.{c_a} = {t_b}.{c_b}; /* {method_tag} */"
+    return jsonify({"rows": rows[:200], "count": len(rows), "cost_ms": cost_ms, "sql": sql, "method": method_tag})
+
+
+@app.route("/api/<sys_key>/query/subquery", methods=["POST"])
+def api_custom_subquery(sys_key: str):
+    """自定义 IN / NOT IN 嵌套子查询：支持自由选择主表、子表、匹配列与过滤条件"""
+    db = get_db(sys_key)
+    body = request.get_json(force=True) or {}
+    outer_t = body["outer_table"]
+    outer_c = body["outer_col"]
+    inner_t = body["inner_table"]
+    inner_c = body["inner_col"]
+    where_c = str(body.get("where_col") or "").strip()
+    where_op = str(body.get("where_op") or "=").strip()
+    where_v_raw = str(body.get("where_val") or "").strip()
+    negate = str(body.get("mode", "in")).lower() == "not_in"
+
+    inner_where = None
+    where_sql = ""
+    if where_c and where_v_raw != "":
+        val_cmp = parse_value(where_v_raw)
+
+        def _pred(r):
+            v = r.get(where_c)
+            if v is None:
+                return False
+            if where_op == "CONTAINS":
+                return where_v_raw.lower() in str(v).lower()
+            if where_op == "=":
+                return v == val_cmp or str(v) == where_v_raw
+            if where_op == "!=":
+                return v != val_cmp and str(v) != where_v_raw
+            try:
+                fv, fc = float(v), float(val_cmp)
+                return (
+                    (fv > fc) if where_op == ">" else
+                    (fv >= fc) if where_op == ">=" else
+                    (fv < fc) if where_op == "<" else
+                    (fv <= fc)
+                )
+            except (ValueError, TypeError):
+                return False
+
+        inner_where = _pred
+        op_sql = "LIKE" if where_op == "CONTAINS" else where_op
+        val_sql = f"'%{where_v_raw}%'" if where_op == "CONTAINS" else (f"'{where_v_raw}'" if isinstance(val_cmp, str) else str(val_cmp))
+        where_sql = f" WHERE {where_c} {op_sql} {val_sql}"
+
+    t0 = time.perf_counter()
+    rows = db.subquery_in(outer_t, outer_c, inner_t, inner_c, inner_where=inner_where, negate=negate)
+    cost_ms = round((time.perf_counter() - t0) * 1000, 3)
+    kw = "NOT IN" if negate else "IN"
+    sql = f"SELECT * FROM {outer_t} WHERE {outer_c} {kw} (SELECT {inner_c} FROM {inner_t}{where_sql});"
+    return jsonify({"rows": rows[:200], "count": len(rows), "cost_ms": cost_ms, "sql": sql})
+
+
 @app.route("/api/<sys_key>/preset/<preset_id>")
 def api_preset(sys_key: str, preset_id: str):
     db = get_db(sys_key)
