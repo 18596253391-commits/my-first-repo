@@ -1,0 +1,13 @@
+{
+  "table_name": "Watershed",
+  "primary_key": "Watershed_ID",
+  "columns": [
+    "Watershed_ID",
+    "Watershed_Name",
+    "Lake_ID",
+    "Basin_Area_km2",
+    "geom",
+    "Description"
+  ],
+  "geom_col": "geom"
+}

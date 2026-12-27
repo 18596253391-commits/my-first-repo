@@ -10,7 +10,10 @@
     "geom",
     "Station_Type",
     "Establish_Date",
-    "Status"
+    "Status",
+    "Elevation_m",
+    "Section_Type",
+    "Monitor_Frequency"
   ],
   "geom_col": "geom"
 }

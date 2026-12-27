@@ -19,6 +19,7 @@ from bike_app.init_bike_data import DATA_DIR as BIKE_DIR, init_bike_db, render_b
 from lake_app.init_lake_data import DATA_DIR as LAKE_DIR, init_lake_db, render_lake_map
 from logistics_app.init_logistics_data import DATA_DIR as LOGISTICS_DIR, init_logistics_db, render_combined_map
 from minidb import Database
+from minidb.arcgis_tools import run_arcgis_tool
 from minidb.enrich_data import enrich_system
 from minidb.spatial import Geometry, SpatialEngine
 from minidb.sql_parser import execute_sql
@@ -556,6 +557,7 @@ def api_layers(sys_key: str):
                 "table": tname,
                 "primary_key": st.primary_key,
                 "geom_col": st.geom_col,
+                "columns": [c for c in st.columns if c != st.geom_col],
                 "geom_types": sorted(geom_types),
                 "count": len(features),
                 "color": LAYER_PALETTE[color_idx % len(LAYER_PALETTE)],
@@ -978,6 +980,15 @@ def api_gis_metrics(sys_key: str):
             "cost_ms": cost_ms,
         }
     )
+
+
+@app.route("/api/<sys_key>/gis/tool/<tool_id>", methods=["POST"])
+def api_gis_arcgis_tool(sys_key: str, tool_id: str):
+    """统一分发 26 项 ArcGIS 空间处理工具（配合 buffer/intersect/convex_hull/summarize_within 组成完整 30 项工具箱）"""
+    db = get_db(sys_key)
+    body = request.get_json(force=True) or {}
+    res = run_arcgis_tool(db, tool_id, body)
+    return jsonify(res)
 
 
 @app.route("/api/<sys_key>/sql", methods=["POST"])

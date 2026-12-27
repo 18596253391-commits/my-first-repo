@@ -1,0 +1,15 @@
+{
+  "table_name": "MonitoringRoute",
+  "primary_key": "Route_ID",
+  "columns": [
+    "Route_ID",
+    "Route_Name",
+    "Lake_ID",
+    "Station_Sequence",
+    "Route_Length_km",
+    "Patrol_Frequency",
+    "geom",
+    "Description"
+  ],
+  "geom_col": "geom"
+}

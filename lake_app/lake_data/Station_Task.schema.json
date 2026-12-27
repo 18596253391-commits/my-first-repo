@@ -5,7 +5,8 @@
     "ID",
     "Station_ID",
     "Task_ID",
-    "Sampling_Status"
+    "Sampling_Status",
+    "Sample_Count"
   ],
   "geom_col": null
 }

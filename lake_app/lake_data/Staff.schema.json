@@ -9,7 +9,8 @@
     "Position",
     "Phone",
     "Hire_Date",
-    "Status"
+    "Status",
+    "Professional_Title"
   ],
   "geom_col": null
 }

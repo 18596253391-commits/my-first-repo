@@ -6,7 +6,8 @@
     "Staff_ID",
     "Task_ID",
     "Assigned_Role",
-    "Work_Hours"
+    "Work_Hours",
+    "Work_Content"
   ],
   "geom_col": null
 }

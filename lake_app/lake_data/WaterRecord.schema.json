@@ -6,6 +6,7 @@
     "Station_ID",
     "Task_ID",
     "Record_Date",
+    "Record_Time",
     "Water_Temperature_C",
     "pH",
     "Dissolved_Oxygen_mg_L",
@@ -14,7 +15,9 @@
     "Total_Phosphorus_mg_L",
     "Total_Nitrogen_mg_L",
     "Turbidity_NTU",
-    "Water_Quality_Status"
+    "Water_Quality_Status",
+    "Data_Source",
+    "Sampling_Depth_m"
   ],
   "geom_col": null
 }

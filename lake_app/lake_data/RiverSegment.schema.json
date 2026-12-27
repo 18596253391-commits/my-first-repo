@@ -1,0 +1,14 @@
+{
+  "table_name": "RiverSegment",
+  "primary_key": "River_ID",
+  "columns": [
+    "River_ID",
+    "River_Name",
+    "River_Level",
+    "Lake_ID",
+    "Length_km",
+    "geom",
+    "Description"
+  ],
+  "geom_col": "geom"
+}

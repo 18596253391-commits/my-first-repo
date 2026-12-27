@@ -10,7 +10,11 @@
     "Area_km2",
     "Lake_Type",
     "geom",
-    "Description"
+    "Description",
+    "Mean_Depth_m",
+    "Max_Depth_m",
+    "Storage_Volume_100M_m3",
+    "Water_Quality_Category"
   ],
   "geom_col": "geom"
 }

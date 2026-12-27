@@ -1,20 +1,140 @@
-{"_deleted": false, "data": {"ID": 1, "Equipment_ID": "EQ001", "Task_ID": "T001", "Usage_Purpose": "现场采样", "Usage_Status": "已使用"}}
-{"_deleted": false, "data": {"ID": 2, "Equipment_ID": "EQ002", "Task_ID": "T001", "Usage_Purpose": "水质检测", "Usage_Status": "已使用"}}
-{"_deleted": false, "data": {"ID": 3, "Equipment_ID": "EQ003", "Task_ID": "T002", "Usage_Purpose": "现场采样", "Usage_Status": "已使用"}}
-{"_deleted": false, "data": {"ID": 4, "Equipment_ID": "EQ004", "Task_ID": "T002", "Usage_Purpose": "水质检测", "Usage_Status": "已使用"}}
-{"_deleted": false, "data": {"ID": 5, "Equipment_ID": "EQ005", "Task_ID": "T003", "Usage_Purpose": "现场采样", "Usage_Status": "已使用"}}
-{"_deleted": false, "data": {"ID": 6, "Equipment_ID": "EQ006", "Task_ID": "T003", "Usage_Purpose": "水质检测", "Usage_Status": "已使用"}}
-{"_deleted": false, "data": {"ID": 7, "Equipment_ID": "EQ007", "Task_ID": "T004", "Usage_Purpose": "现场采样", "Usage_Status": "已使用"}}
-{"_deleted": false, "data": {"ID": 8, "Equipment_ID": "EQ008", "Task_ID": "T004", "Usage_Purpose": "水质检测", "Usage_Status": "已使用"}}
-{"_deleted": false, "data": {"ID": 9, "Equipment_ID": "EQ009", "Task_ID": "T005", "Usage_Purpose": "现场采样", "Usage_Status": "已使用"}}
-{"_deleted": false, "data": {"ID": 10, "Equipment_ID": "EQ010", "Task_ID": "T005", "Usage_Purpose": "水质检测", "Usage_Status": "已使用"}}
-{"_deleted": false, "data": {"ID": 11, "Equipment_ID": "EQ011", "Task_ID": "T006", "Usage_Purpose": "现场采样", "Usage_Status": "已使用"}}
-{"_deleted": false, "data": {"ID": 12, "Equipment_ID": "EQ012", "Task_ID": "T006", "Usage_Purpose": "水质检测", "Usage_Status": "已使用"}}
-{"_deleted": false, "data": {"ID": 13, "Equipment_ID": "EQ013", "Task_ID": "T007", "Usage_Purpose": "现场采样", "Usage_Status": "已使用"}}
-{"_deleted": false, "data": {"ID": 14, "Equipment_ID": "EQ014", "Task_ID": "T007", "Usage_Purpose": "水质检测", "Usage_Status": "已使用"}}
-{"_deleted": false, "data": {"ID": 15, "Equipment_ID": "EQ015", "Task_ID": "T008", "Usage_Purpose": "现场采样", "Usage_Status": "已使用"}}
-{"_deleted": false, "data": {"ID": 16, "Equipment_ID": "EQ016", "Task_ID": "T008", "Usage_Purpose": "水质检测", "Usage_Status": "已使用"}}
-{"_deleted": false, "data": {"ID": 17, "Equipment_ID": "EQ017", "Task_ID": "T009", "Usage_Purpose": "现场采样", "Usage_Status": "已使用"}}
-{"_deleted": false, "data": {"ID": 18, "Equipment_ID": "EQ018", "Task_ID": "T009", "Usage_Purpose": "水质检测", "Usage_Status": "已使用"}}
-{"_deleted": false, "data": {"ID": 19, "Equipment_ID": "EQ019", "Task_ID": "T010", "Usage_Purpose": "现场采样", "Usage_Status": "已使用"}}
-{"_deleted": false, "data": {"ID": 20, "Equipment_ID": "EQ020", "Task_ID": "T010", "Usage_Purpose": "水质检测", "Usage_Status": "已使用"}}
+{"_deleted": false, "data": {"ID": 1, "Equipment_ID": "EQ001", "Task_ID": "T001", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 2, "Equipment_ID": "EQ002", "Task_ID": "T001", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 3, "Equipment_ID": "EQ003", "Task_ID": "T002", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 4, "Equipment_ID": "EQ004", "Task_ID": "T002", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 5, "Equipment_ID": "EQ005", "Task_ID": "T003", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 6, "Equipment_ID": "EQ006", "Task_ID": "T003", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 7, "Equipment_ID": "EQ007", "Task_ID": "T004", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 8, "Equipment_ID": "EQ008", "Task_ID": "T004", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 9, "Equipment_ID": "EQ009", "Task_ID": "T005", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 10, "Equipment_ID": "EQ010", "Task_ID": "T005", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 11, "Equipment_ID": "EQ011", "Task_ID": "T006", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 12, "Equipment_ID": "EQ012", "Task_ID": "T006", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 13, "Equipment_ID": "EQ013", "Task_ID": "T007", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 14, "Equipment_ID": "EQ014", "Task_ID": "T007", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 15, "Equipment_ID": "EQ015", "Task_ID": "T008", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 16, "Equipment_ID": "EQ016", "Task_ID": "T008", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 17, "Equipment_ID": "EQ017", "Task_ID": "T009", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 18, "Equipment_ID": "EQ018", "Task_ID": "T009", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 19, "Equipment_ID": "EQ019", "Task_ID": "T010", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 20, "Equipment_ID": "EQ020", "Task_ID": "T010", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 21, "Equipment_ID": "EQ001", "Task_ID": "T011", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 22, "Equipment_ID": "EQ002", "Task_ID": "T011", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 23, "Equipment_ID": "EQ003", "Task_ID": "T012", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 24, "Equipment_ID": "EQ004", "Task_ID": "T012", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 25, "Equipment_ID": "EQ005", "Task_ID": "T013", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 26, "Equipment_ID": "EQ006", "Task_ID": "T013", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 27, "Equipment_ID": "EQ007", "Task_ID": "T014", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 28, "Equipment_ID": "EQ008", "Task_ID": "T014", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 29, "Equipment_ID": "EQ009", "Task_ID": "T015", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 30, "Equipment_ID": "EQ010", "Task_ID": "T015", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 31, "Equipment_ID": "EQ011", "Task_ID": "T016", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 32, "Equipment_ID": "EQ012", "Task_ID": "T016", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 33, "Equipment_ID": "EQ013", "Task_ID": "T017", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 34, "Equipment_ID": "EQ014", "Task_ID": "T017", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 35, "Equipment_ID": "EQ015", "Task_ID": "T018", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 36, "Equipment_ID": "EQ016", "Task_ID": "T018", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 37, "Equipment_ID": "EQ017", "Task_ID": "T019", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 38, "Equipment_ID": "EQ018", "Task_ID": "T019", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 39, "Equipment_ID": "EQ019", "Task_ID": "T020", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 40, "Equipment_ID": "EQ020", "Task_ID": "T020", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 41, "Equipment_ID": "EQ021", "Task_ID": "T021", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 42, "Equipment_ID": "EQ022", "Task_ID": "T021", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 43, "Equipment_ID": "EQ023", "Task_ID": "T022", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 44, "Equipment_ID": "EQ024", "Task_ID": "T022", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 45, "Equipment_ID": "EQ025", "Task_ID": "T023", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 46, "Equipment_ID": "EQ026", "Task_ID": "T023", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 47, "Equipment_ID": "EQ027", "Task_ID": "T024", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 48, "Equipment_ID": "EQ028", "Task_ID": "T024", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 49, "Equipment_ID": "EQ029", "Task_ID": "T025", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 50, "Equipment_ID": "EQ030", "Task_ID": "T025", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 51, "Equipment_ID": "EQ031", "Task_ID": "T026", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 52, "Equipment_ID": "EQ032", "Task_ID": "T026", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 53, "Equipment_ID": "EQ033", "Task_ID": "T027", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 54, "Equipment_ID": "EQ034", "Task_ID": "T027", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 55, "Equipment_ID": "EQ035", "Task_ID": "T028", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 56, "Equipment_ID": "EQ001", "Task_ID": "T028", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 57, "Equipment_ID": "EQ002", "Task_ID": "T029", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 58, "Equipment_ID": "EQ003", "Task_ID": "T029", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 59, "Equipment_ID": "EQ004", "Task_ID": "T030", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 60, "Equipment_ID": "EQ005", "Task_ID": "T030", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 61, "Equipment_ID": "EQ006", "Task_ID": "T031", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 62, "Equipment_ID": "EQ007", "Task_ID": "T031", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 63, "Equipment_ID": "EQ008", "Task_ID": "T032", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 64, "Equipment_ID": "EQ009", "Task_ID": "T032", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 65, "Equipment_ID": "EQ010", "Task_ID": "T033", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 66, "Equipment_ID": "EQ011", "Task_ID": "T033", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 67, "Equipment_ID": "EQ012", "Task_ID": "T034", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 68, "Equipment_ID": "EQ013", "Task_ID": "T034", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 69, "Equipment_ID": "EQ014", "Task_ID": "T035", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 70, "Equipment_ID": "EQ015", "Task_ID": "T035", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 71, "Equipment_ID": "EQ016", "Task_ID": "T036", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 72, "Equipment_ID": "EQ017", "Task_ID": "T036", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 73, "Equipment_ID": "EQ018", "Task_ID": "T037", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 74, "Equipment_ID": "EQ019", "Task_ID": "T037", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 75, "Equipment_ID": "EQ020", "Task_ID": "T038", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 76, "Equipment_ID": "EQ021", "Task_ID": "T038", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 77, "Equipment_ID": "EQ022", "Task_ID": "T039", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 78, "Equipment_ID": "EQ023", "Task_ID": "T039", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 79, "Equipment_ID": "EQ024", "Task_ID": "T040", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 80, "Equipment_ID": "EQ025", "Task_ID": "T040", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 81, "Equipment_ID": "EQ026", "Task_ID": "T041", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 82, "Equipment_ID": "EQ027", "Task_ID": "T041", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 83, "Equipment_ID": "EQ028", "Task_ID": "T042", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 84, "Equipment_ID": "EQ029", "Task_ID": "T042", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 85, "Equipment_ID": "EQ030", "Task_ID": "T043", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 86, "Equipment_ID": "EQ031", "Task_ID": "T043", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 87, "Equipment_ID": "EQ032", "Task_ID": "T044", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 88, "Equipment_ID": "EQ033", "Task_ID": "T044", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 89, "Equipment_ID": "EQ034", "Task_ID": "T045", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 90, "Equipment_ID": "EQ035", "Task_ID": "T045", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 91, "Equipment_ID": "EQ001", "Task_ID": "T046", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 92, "Equipment_ID": "EQ002", "Task_ID": "T046", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 93, "Equipment_ID": "EQ003", "Task_ID": "T047", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 94, "Equipment_ID": "EQ004", "Task_ID": "T047", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 95, "Equipment_ID": "EQ005", "Task_ID": "T048", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 96, "Equipment_ID": "EQ006", "Task_ID": "T048", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 97, "Equipment_ID": "EQ007", "Task_ID": "T049", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 98, "Equipment_ID": "EQ008", "Task_ID": "T049", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 99, "Equipment_ID": "EQ009", "Task_ID": "T050", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 100, "Equipment_ID": "EQ010", "Task_ID": "T050", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 101, "Equipment_ID": "EQ011", "Task_ID": "T051", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 102, "Equipment_ID": "EQ012", "Task_ID": "T051", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 103, "Equipment_ID": "EQ013", "Task_ID": "T052", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 104, "Equipment_ID": "EQ014", "Task_ID": "T052", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 105, "Equipment_ID": "EQ015", "Task_ID": "T053", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 106, "Equipment_ID": "EQ016", "Task_ID": "T053", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 107, "Equipment_ID": "EQ017", "Task_ID": "T054", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 108, "Equipment_ID": "EQ018", "Task_ID": "T054", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 109, "Equipment_ID": "EQ019", "Task_ID": "T055", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 110, "Equipment_ID": "EQ020", "Task_ID": "T055", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 111, "Equipment_ID": "EQ021", "Task_ID": "T056", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 112, "Equipment_ID": "EQ022", "Task_ID": "T056", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 113, "Equipment_ID": "EQ023", "Task_ID": "T057", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 114, "Equipment_ID": "EQ024", "Task_ID": "T057", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 115, "Equipment_ID": "EQ025", "Task_ID": "T058", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 116, "Equipment_ID": "EQ026", "Task_ID": "T058", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 117, "Equipment_ID": "EQ027", "Task_ID": "T059", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 118, "Equipment_ID": "EQ028", "Task_ID": "T059", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 119, "Equipment_ID": "EQ029", "Task_ID": "T060", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 120, "Equipment_ID": "EQ030", "Task_ID": "T060", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 121, "Equipment_ID": "EQ031", "Task_ID": "T061", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 122, "Equipment_ID": "EQ032", "Task_ID": "T061", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 123, "Equipment_ID": "EQ033", "Task_ID": "T062", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 124, "Equipment_ID": "EQ034", "Task_ID": "T062", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 125, "Equipment_ID": "EQ035", "Task_ID": "T063", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 126, "Equipment_ID": "EQ001", "Task_ID": "T063", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 127, "Equipment_ID": "EQ002", "Task_ID": "T064", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 128, "Equipment_ID": "EQ003", "Task_ID": "T064", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 129, "Equipment_ID": "EQ004", "Task_ID": "T065", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 130, "Equipment_ID": "EQ005", "Task_ID": "T065", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 131, "Equipment_ID": "EQ006", "Task_ID": "T066", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 132, "Equipment_ID": "EQ007", "Task_ID": "T066", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 133, "Equipment_ID": "EQ008", "Task_ID": "T067", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 134, "Equipment_ID": "EQ009", "Task_ID": "T067", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 135, "Equipment_ID": "EQ010", "Task_ID": "T068", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 136, "Equipment_ID": "EQ011", "Task_ID": "T068", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 137, "Equipment_ID": "EQ012", "Task_ID": "T069", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 138, "Equipment_ID": "EQ013", "Task_ID": "T069", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}
+{"_deleted": false, "data": {"ID": 139, "Equipment_ID": "EQ014", "Task_ID": "T070", "Usage_Purpose": "现场采样", "Usage_Status": "已使用", "Usage_Hours": 6.0}}
+{"_deleted": false, "data": {"ID": 140, "Equipment_ID": "EQ015", "Task_ID": "T070", "Usage_Purpose": "水质检测", "Usage_Status": "已使用", "Usage_Hours": 8.0}}

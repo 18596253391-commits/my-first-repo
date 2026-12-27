@@ -6,7 +6,8 @@
     "Equipment_ID",
     "Task_ID",
     "Usage_Purpose",
-    "Usage_Status"
+    "Usage_Status",
+    "Usage_Hours"
   ],
   "geom_col": null
 }

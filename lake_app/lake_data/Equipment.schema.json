@@ -9,7 +9,8 @@
     "Manufacturer",
     "Purchase_Date",
     "Status",
-    "Unit"
+    "Unit",
+    "Last_Calibration_Date"
   ],
   "geom_col": null
 }

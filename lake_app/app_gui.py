@@ -114,7 +114,8 @@ class LakeApp(tk.Tk):
     def _reset_demo_data(self):
         self.db = init_lake_db(reset=True)
         self._refresh_table_view()
-        messagebox.showinfo("提示", "已重置为初始 10 张表与 390 条数据！")
+        total = sum(len(self.db.select_all(t)) for t in self.db.tables)
+        messagebox.showinfo("提示", f"已重置为初始 {len(self.db.tables)} 张表、{total} 条数据！")
 
     # ===================== Tab 2: 索引查询 =====================
     def _build_index_tab(self):

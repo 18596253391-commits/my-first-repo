@@ -10,7 +10,9 @@
     "End_Date",
     "Task_Leader",
     "Task_Status",
-    "Description"
+    "Description",
+    "Sampling_Method",
+    "Indicator_Count"
   ],
   "geom_col": null
 }

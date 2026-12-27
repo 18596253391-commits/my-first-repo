@@ -9,7 +9,10 @@
     "Lake_ID",
     "Record_Count",
     "Report_Author",
-    "Report_Status"
+    "Report_Status",
+    "Conclusion",
+    "Overall_Quality_Category",
+    "Compliance_Rate_pct"
   ],
   "geom_col": null
 }

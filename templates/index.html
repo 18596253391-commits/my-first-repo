@@ -429,22 +429,54 @@
         <aside class="float-panel toolbox-panel">
           <div class="panel-head">
             <span class="panel-title">空间分析工具箱</span>
-            <span class="panel-caption">10 Tools</span>
+            <span class="panel-caption">30 Tools</span>
           </div>
           <div class="panel-body">
             <div class="field">
               <label>分析算法</label>
               <select id="toolSelect" onchange="onToolChange()">
-                <option value="buffer">缓冲区分析 · Buffer</option>
-                <option value="heatmap">核密度热力图 · Kernel Density</option>
-                <option value="bbox">矩形拉框检索 · Select by Box</option>
-                <option value="nearest">K-最近邻分析 · Near / KNN</option>
-                <option value="convex_hull">最小外接凸包 · Convex Hull</option>
-                <option value="cluster">空间聚类 · K-Means Clustering</option>
-                <option value="summarize">区域内汇总 · Summarize Within</option>
-                <option value="intersect">空间叠加相交 · Intersect</option>
-                <option value="shortest_path">最短路径 · Dijkstra Route</option>
-                <option value="metrics">几何量算 · Area / Length / MBR</option>
+                <optgroup label="邻域与距离 · Proximity (6)">
+                  <option value="buffer">缓冲区分析 · Buffer</option>
+                  <option value="near">近邻分析 · Near</option>
+                  <option value="point_distance">点距离分析 · Point Distance</option>
+                  <option value="thiessen">泰森多边形 · Thiessen Polygon</option>
+                  <option value="near_table">生成邻域表 · Generate Near Table</option>
+                  <option value="select_by_distance">按距离选择 · Select By Distance</option>
+                </optgroup>
+                <optgroup label="叠加分析 · Overlay (6)">
+                  <option value="intersect">相交 · Intersect</option>
+                  <option value="union">联合 · Union</option>
+                  <option value="clip">裁剪 · Clip</option>
+                  <option value="erase">擦除 · Erase</option>
+                  <option value="identity">标识 · Identity</option>
+                  <option value="update_overlay">更新 · Update</option>
+                </optgroup>
+                <optgroup label="提取与选择 · Extract (2)">
+                  <option value="extract_by_location">按位置提取 · Extract by Location</option>
+                  <option value="select_by_attribute">按属性选择 · Select by Attribute</option>
+                </optgroup>
+                <optgroup label="几何与转换 · Geometry (9)">
+                  <option value="split_features">拆分要素 · Split</option>
+                  <option value="multipart_to_singlepart">拆分多部件 · Multipart To Singlepart</option>
+                  <option value="feature_to_point">要素转点 · Feature To Point</option>
+                  <option value="feature_to_polygon">要素折线转面 · Feature To Polygon</option>
+                  <option value="convex_hull">最小外接凸包 · Convex Hull</option>
+                  <option value="centroid">提取质心 · Centroid</option>
+                  <option value="mbr_each">最小外接矩形 · Minimum Bounding Rectangle</option>
+                  <option value="envelope">包络矩形 · Envelope</option>
+                  <option value="midpoint">中点提取 · Midpoint</option>
+                </optgroup>
+                <optgroup label="综合与修复 · Generalize & Repair (4)">
+                  <option value="dissolve">融合 · Dissolve</option>
+                  <option value="simplify">简化几何 · Simplify</option>
+                  <option value="smooth">平滑几何 · Smooth</option>
+                  <option value="repair_geometry">修复几何 · Repair Geometry</option>
+                </optgroup>
+                <optgroup label="连接与汇总 · Join & Summary (3)">
+                  <option value="spatial_join">空间连接 · Spatial Join</option>
+                  <option value="summarize">范围内汇总 · Summarize Within</option>
+                  <option value="summarize_intersect">相交汇总 · Summarize Intersect</option>
+                </optgroup>
               </select>
             </div>
             <div id="toolFormArea"></div>
@@ -649,32 +681,10 @@
           : `LON ${x}  ·  LAT ${y}`;
       });
 
-      let bboxAnchor = null;
       map.on("click", (e) => {
         const x = Number(e.latlng.lng.toFixed(5));
         const y = Number(e.latlng.lat.toFixed(5));
         pickedPoint = { x, y };
-        if (currentTool === "bbox") {
-          const x1 = document.getElementById("toolMinX");
-          const y1 = document.getElementById("toolMinY");
-          const x2 = document.getElementById("toolMaxX");
-          const y2 = document.getElementById("toolMaxY");
-          if (x1 && y1 && x2 && y2) {
-            if (!bboxAnchor) {
-              bboxAnchor = { x, y };
-              x1.value = x; y1.value = y;
-              showToast(`已设置拉框起点 (${x}, ${y})，请再点击对角点`);
-            } else {
-              x1.value = Math.min(bboxAnchor.x, x);
-              y1.value = Math.min(bboxAnchor.y, y);
-              x2.value = Math.max(bboxAnchor.x, x);
-              y2.value = Math.max(bboxAnchor.y, y);
-              bboxAnchor = null;
-              showToast("拉框范围已更新，点击运行分析即可检索");
-            }
-          }
-          return;
-        }
         const xInput = document.getElementById("toolX");
         const yInput = document.getElementById("toolY");
         if (xInput && yInput) {
@@ -802,6 +812,15 @@
         .join("");
     }
 
+    function populateLayerColumns() {
+      const tSel = document.getElementById("toolTable");
+      const cSel = document.getElementById("toolCol");
+      if (!tSel || !cSel || !currentLayersData) return;
+      const lyr = currentLayersData.layers.find(l => l.table === tSel.value);
+      const cols = (lyr && lyr.columns && lyr.columns.length) ? lyr.columns : ["id"];
+      cSel.innerHTML = cols.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+    }
+
     function renderToolForm() {
       const area = document.getElementById("toolFormArea");
       if (!currentLayersData || !SYSTEMS[currentSys]) return;
@@ -809,12 +828,41 @@
       const cx = pickedPoint ? pickedPoint.x : sd.x;
       const cy = pickedPoint ? pickedPoint.y : sd.y;
       const polyLayers = currentLayersData.layers.filter(l => l.geom_types.includes("POLYGON"));
-      const defaultPoly = polyLayers.length ? polyLayers[0].table : currentLayersData.layers[0]?.table;
+      const lineLayers = currentLayersData.layers.filter(l => l.geom_types.includes("LINESTRING"));
       const nonPolyLayers = currentLayersData.layers.filter(l => !l.geom_types.includes("POLYGON"));
+      const defaultPoly = polyLayers.length ? polyLayers[0].table : currentLayersData.layers[0]?.table;
+      const defaultLine = lineLayers.length ? lineLayers[0].table : defaultPoly;
       const defaultTarget = nonPolyLayers.length ? nonPolyLayers[0].table : sd.table;
+      const secondLayer = currentLayersData.layers.find(l => l.table !== defaultTarget)?.table || defaultPoly;
+      const isMeters = !!sd.is_meters;
+
+      const SINGLE_NOTES = {
+        thiessen: "根据图层要素质心通过半平面裁剪生成泰森多边形（Voronoi 图）及影响区面积。",
+        multipart_to_singlepart: "将折线/多边形拆解为独立的单段子要素并量算各子段长度。",
+        feature_to_point: "将任意点/线/面要素转换为代表点要素并保留原始属性。",
+        feature_to_polygon: "将折线/点序列首尾闭合构面并量算生成多边形的面积。",
+        convex_hull: "Andrew 单调链 O(n log n) 生成图层最小外接凸包并量算面积与周长。",
+        centroid: "提取每个空间要素的几何质心坐标并在地图标注。",
+        mbr_each: "为图层中每个空间要素生成最小外接矩形（MBR）并计算外接面积。",
+        envelope: "计算整个图层的全局包络矩形（Extent）边界范围。",
+        midpoint: "沿折线弧长精确提取每个要素的几何中点坐标。",
+        repair_geometry: "自动检测并清理连续重复顶点、修复未闭合多边形环等拓扑异常。",
+      };
+
+      const DUAL_CONFIG = {
+        near: ["源图层", "目标邻近图层", defaultTarget, secondLayer, "为源图层每个要素查找目标图层中最近的要素并绘制测距连线。"],
+        intersect: ["输入图层 A", "相交图层 B", defaultPoly, defaultTarget, "MBR 粗过滤 + 跨立实验/射线法精检测，高亮全部相交要素对。"],
+        union: ["图层 A", "图层 B", defaultPoly, defaultTarget, "将两个图层的空间要素与属性合并为统一联合结果集。"],
+        clip: ["被裁剪图层", "裁剪范围图层", defaultTarget, defaultPoly, "使用裁剪范围图层提取落入范围内的输入要素。"],
+        erase: ["输入图层", "擦除区域图层", defaultTarget, defaultPoly, "剔除与擦除区域相交的要素，仅保留外部剩余要素。"],
+        identity: ["输入图层", "标识图层", defaultTarget, defaultPoly, "保留输入图层全部要素，并为与标识图层重叠的要素挂接标识 ID。"],
+        update_overlay: ["底图图层", "更新覆盖图层", defaultTarget, defaultPoly, "擦除底图重叠部分并用更新图层要素覆盖写入。"],
+        split_features: ["待拆分要素图层", "拆分区域图层", defaultTarget, defaultPoly, "按拆分区域对输入要素进行空间分组并分色展示。"],
+        spatial_join: ["目标图层", "连接图层", defaultTarget, defaultPoly, "基于空间相交关系将连接图层的属性挂接到目标图层。"],
+        summarize_intersect: ["汇总基准图层", "相交目标图层", defaultPoly, defaultTarget, "统计每个基准要素相交的目标要素数量与总长度并分级设色。"],
+      };
 
       if (currentTool === "buffer") {
-        const isMeters = !!sd.is_meters;
         area.innerHTML = `
           <div class="field"><label>目标图层</label><select id="toolTable">${layerOptionsHTML(null, sd.table)}</select></div>
           <div class="field-row">
@@ -822,50 +870,80 @@
             <div class="field"><label>中心 Y</label><input type="number" step="any" id="toolY" value="${cy}" /></div>
           </div>
           <div class="field"><label>缓冲半径 ${isMeters ? "(米 m)" : "(平面单位)"}</label><input type="number" step="any" id="toolR" value="${sd.r}" /></div>
-          <div class="tool-note">点击地图任意位置自动拾取中心点，支持真实球面米制距离测算；点击结果行可在地图定位。</div>
+          <div class="tool-note">点击地图任意位置自动拾取中心点，支持真实球面米制距离测算。</div>
         `;
-      } else if (currentTool === "heatmap") {
+      } else if (currentTool === "point_distance") {
         area.innerHTML = `
-          <div class="field"><label>分析图层</label><select id="toolTable">${layerOptionsHTML(null, sd.table)}</select></div>
-          <div class="field"><label>空间网格分辨率 (N × N)</label><input type="number" id="toolGridSize" value="8" min="4" max="16" /></div>
-          <div class="tool-note">高斯核密度热力网格分析：识别要素高密度热点区域，颜色越深表示密度越高。</div>
+          <div class="field"><label>源图层 A</label><select id="toolTableA">${layerOptionsHTML(null, defaultTarget)}</select></div>
+          <div class="field"><label>目标图层 B</label><select id="toolTableB">${layerOptionsHTML(null, secondLayer)}</select></div>
+          <div class="field"><label>搜索半径 ${isMeters ? "(米 m)" : "(平面单位)"}</label><input type="number" step="any" id="toolRadius" value="${sd.r}" /></div>
+          <div class="tool-note">计算搜索半径内两个图层所有要素对之间的距离矩阵并绘制连线。</div>
         `;
-      } else if (currentTool === "bbox") {
-        const b = currentLayersData.bounds;
-        const minY = b[0][0], minX = b[0][1], maxY = b[1][0], maxX = b[1][1];
-        const padX = (maxX - minX) * 0.2, padY = (maxY - minY) * 0.2;
+      } else if (currentTool === "near_table") {
         area.innerHTML = `
-          <div class="field"><label>检索图层</label><select id="toolTable">${layerOptionsHTML(null, sd.table)}</select></div>
-          <div class="field-row">
-            <div class="field"><label>Min X</label><input type="number" step="any" id="toolMinX" value="${(minX + padX).toFixed(4)}" /></div>
-            <div class="field"><label>Min Y</label><input type="number" step="any" id="toolMinY" value="${(minY + padY).toFixed(4)}" /></div>
+          <div class="field"><label>源图层 A</label><select id="toolTableA">${layerOptionsHTML(null, defaultTarget)}</select></div>
+          <div class="field"><label>目标图层 B</label><select id="toolTableB">${layerOptionsHTML(null, secondLayer)}</select></div>
+          <div class="field"><label>每要素返回最近 K 个</label><input type="number" id="toolK" value="3" min="1" max="10" /></div>
+          <div class="tool-note">为源图层每个要素生成前 K 名最近目标的完整邻域距离表。</div>
+        `;
+      } else if (currentTool === "select_by_distance") {
+        area.innerHTML = `
+          <div class="field"><label>参考源图层</label><select id="toolTableA">${layerOptionsHTML(null, secondLayer)}</select></div>
+          <div class="field"><label>待筛选图层</label><select id="toolTableB">${layerOptionsHTML(null, defaultTarget)}</select></div>
+          <div class="field"><label>距离阈值 ${isMeters ? "(米 m)" : "(平面单位)"}</label><input type="number" step="any" id="toolRadius" value="${sd.r}" /></div>
+          <div class="tool-note">筛选距离参考图层任意要素在指定距离阈值以内的全部空间要素。</div>
+        `;
+      } else if (currentTool === "extract_by_location") {
+        area.innerHTML = `
+          <div class="field"><label>待提取图层</label><select id="toolTableA">${layerOptionsHTML(null, defaultTarget)}</select></div>
+          <div class="field"><label>参考位置图层</label><select id="toolTableB">${layerOptionsHTML(null, defaultPoly)}</select></div>
+          <div class="field"><label>空间关系</label>
+            <select id="toolRelation">
+              <option value="INTERSECT">相交 / 内部 (INTERSECT)</option>
+              <option value="DISJOINT">不相交 / 外部 (DISJOINT)</option>
+            </select>
           </div>
+          <div class="tool-note">按空间拓扑关系提取满足位置条件的要素子集。</div>
+        `;
+      } else if (currentTool === "select_by_attribute") {
+        area.innerHTML = `
+          <div class="field"><label>目标图层</label><select id="toolTable" onchange="populateLayerColumns()">${layerOptionsHTML(null, sd.table)}</select></div>
           <div class="field-row">
-            <div class="field"><label>Max X</label><input type="number" step="any" id="toolMaxX" value="${(maxX - padX).toFixed(4)}" /></div>
-            <div class="field"><label>Max Y</label><input type="number" step="any" id="toolMaxY" value="${(maxY - padY).toFixed(4)}" /></div>
+            <div class="field"><label>属性字段</label><select id="toolCol"></select></div>
+            <div class="field"><label>运算符</label>
+              <select id="toolOp">
+                <option value="CONTAINS">包含 (LIKE)</option>
+                <option value="=">等于 (=)</option>
+                <option value="!=">不等于 (!=)</option>
+                <option value=">">大于 (&gt;)</option>
+                <option value=">=">大于等于 (&gt;=)</option>
+                <option value="<">小于 (&lt;)</option>
+                <option value="<=">小于等于 (&lt;=)</option>
+              </select>
+            </div>
           </div>
-          <div class="tool-note">在地图上依次点击两个对角点即可自定义拉框区域，快速检索框内所有空间要素。</div>
+          <div class="field"><label>匹配值</label><input type="text" id="toolVal" placeholder="输入属性筛选值，如 1 或关键字" value="1" /></div>
+          <div class="tool-note">按属性字段条件筛选空间要素并在地图上同步高亮。</div>
         `;
-      } else if (currentTool === "nearest") {
+        populateLayerColumns();
+      } else if (currentTool === "dissolve") {
         area.innerHTML = `
-          <div class="field"><label>检索图层</label><select id="toolTable">${layerOptionsHTML(null, sd.table)}</select></div>
-          <div class="field-row">
-            <div class="field"><label>查询 X</label><input type="number" step="any" id="toolX" value="${cx}" /></div>
-            <div class="field"><label>查询 Y</label><input type="number" step="any" id="toolY" value="${cy}" /></div>
-          </div>
-          <div class="field"><label>最近数量 K</label><input type="number" id="toolK" value="5" min="1" max="50" /></div>
-          <div class="tool-note">检索距查询点最近的 K 个要素并在地图绘制测距连线。</div>
+          <div class="field"><label>融合图层</label><select id="toolTable" onchange="populateLayerColumns()">${layerOptionsHTML(null, sd.table)}</select></div>
+          <div class="field"><label>融合分组字段</label><select id="toolCol"></select></div>
+          <div class="tool-note">按指定属性字段对要素分组并合并其空间范围，输出分组融合多边形。</div>
         `;
-      } else if (currentTool === "convex_hull") {
+        populateLayerColumns();
+      } else if (currentTool === "simplify") {
         area.innerHTML = `
-          <div class="field"><label>输入图层</label><select id="toolTable">${layerOptionsHTML(null, sd.table)}</select></div>
-          <div class="tool-note">Andrew 单调链 O(n log n) 生成图层最小外接凸包并量算面积与周长。</div>
+          <div class="field"><label>输入图层</label><select id="toolTable">${layerOptionsHTML(null, defaultLine)}</select></div>
+          <div class="field"><label>抽稀容差 Tolerance</label><input type="number" step="any" id="toolTol" value="0.0005" /></div>
+          <div class="tool-note">使用 Douglas-Peucker 算法化简折线与多边形顶点并计算压缩率。</div>
         `;
-      } else if (currentTool === "cluster") {
+      } else if (currentTool === "smooth") {
         area.innerHTML = `
-          <div class="field"><label>聚类图层</label><select id="toolTable">${layerOptionsHTML(null, sd.table)}</select></div>
-          <div class="field"><label>聚类簇数 K</label><input type="number" id="toolK" value="3" min="2" max="6" /></div>
-          <div class="tool-note">执行空间 K-Means 聚类，渲染分色簇点、质心与各簇凸包。</div>
+          <div class="field"><label>输入图层</label><select id="toolTable">${layerOptionsHTML(null, defaultLine)}</select></div>
+          <div class="field"><label>平滑迭代次数 (1-4)</label><input type="number" id="toolIters" value="2" min="1" max="4" /></div>
+          <div class="tool-note">使用 Chaikin 切角平滑算法柔化折线与多边形折角。</div>
         `;
       } else if (currentTool === "summarize") {
         area.innerHTML = `
@@ -873,42 +951,58 @@
           <div class="field"><label>目标图层</label><select id="toolTargetTable">${layerOptionsHTML(null, defaultTarget)}</select></div>
           <div class="tool-note">统计每个多边形内部包含/相交的目标要素数量并分级设色。</div>
         `;
-      } else if (currentTool === "intersect") {
+      } else if (DUAL_CONFIG[currentTool]) {
+        const [lblA, lblB, defA, defB, note] = DUAL_CONFIG[currentTool];
         area.innerHTML = `
-          <div class="field"><label>图层 A</label><select id="toolTableA">${layerOptionsHTML(null, defaultPoly)}</select></div>
-          <div class="field"><label>图层 B</label><select id="toolTableB">${layerOptionsHTML(null, defaultTarget)}</select></div>
-          <div class="tool-note">MBR 粗过滤 + 跨立实验/射线法精检测，高亮全部相交要素对。</div>
+          <div class="field"><label>${lblA}</label><select id="toolTableA">${layerOptionsHTML(null, defA)}</select></div>
+          <div class="field"><label>${lblB}</label><select id="toolTableB">${layerOptionsHTML(null, defB)}</select></div>
+          <div class="tool-note">${note}</div>
         `;
-      } else if (currentTool === "shortest_path") {
+      } else if (SINGLE_NOTES[currentTool]) {
+        const defSingle = (currentTool === "feature_to_polygon" || currentTool === "midpoint" || currentTool === "multipart_to_singlepart")
+          ? defaultLine : sd.table;
         area.innerHTML = `
-          <div class="field"><label>节点图层</label><select id="toolTable" onchange="populatePathNodes()">${layerOptionsHTML(null, defaultTarget)}</select></div>
-          <div class="field-row">
-            <div class="field"><label>起点 PK</label><select id="toolStartPk"></select></div>
-            <div class="field"><label>终点 PK</label><select id="toolEndPk"></select></div>
-          </div>
-          <div class="field"><label>连通度 K</label><input type="number" id="toolNeighbors" value="3" min="2" max="10" /></div>
-          <div class="tool-note">构建连通空间网络并执行 Dijkstra 最短路径规划。</div>
-        `;
-        populatePathNodes();
-      } else if (currentTool === "metrics") {
-        area.innerHTML = `
-          <div class="field"><label>量算图层</label><select id="toolTable">${layerOptionsHTML(null, defaultPoly)}</select></div>
-          <div class="tool-note">批量计算面积、长度/周长、质心与最小外接矩形（MBR）。</div>
+          <div class="field"><label>输入图层</label><select id="toolTable">${layerOptionsHTML(null, defSingle)}</select></div>
+          <div class="tool-note">${SINGLE_NOTES[currentTool]}</div>
         `;
       }
     }
 
-    function populatePathNodes() {
-      const tSel = document.getElementById("toolTable");
-      if (!tSel || !currentLayersData) return;
-      const lyr = currentLayersData.layers.find(l => l.table === tSel.value);
-      if (!lyr) return;
-      const pks = lyr.geojson.features.map(f => f.properties._pk);
-      const sSel = document.getElementById("toolStartPk");
-      const eSel = document.getElementById("toolEndPk");
-      if (!sSel || !eSel) return;
-      sSel.innerHTML = pks.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("");
-      eSel.innerHTML = pks.map((p, i) => `<option value="${escapeHtml(p)}" ${i === pks.length - 1 ? "selected" : ""}>${escapeHtml(p)}</option>`).join("");
+    function renderGenericOverlay(data) {
+      if (!data.overlay_geojson || !data.overlay_geojson.features || !data.overlay_geojson.features.length) return;
+      const mode = data.style_mode || "highlight_blue";
+      const isDense = data.overlay_geojson.features.length > 60;
+      const ptRadius = isDense ? 4.2 : 6.2;
+      const maxWithin = mode === "choropleth"
+        ? Math.max(1, ...data.overlay_geojson.features.map(f => f.properties._within_count || 0))
+        : 1;
+
+      const lyr = L.geoJSON(data.overlay_geojson, {
+        style: (f) => {
+          if (mode === "line_accent") return { color: "#171717", weight: 2.2, dashArray: "4,4", opacity: 0.82 };
+          if (mode === "polygon_violet") return { color: "#7928ca", weight: 1.8, fillColor: "#7928ca", fillOpacity: 0.12 };
+          if (mode === "highlight_red") return { color: "#ee0000", weight: 2.2, fillColor: "#ee0000", fillOpacity: 0.16 };
+          if (mode === "categorical") {
+            const col = CLUSTER_COLORS[(f.properties._group || 0) % CLUSTER_COLORS.length];
+            return { color: col, weight: 2, fillColor: col, fillOpacity: 0.16 };
+          }
+          if (mode === "choropleth") {
+            const ratio = (f.properties._within_count || 0) / maxWithin;
+            return { color: "#0070f3", weight: 1.8, fillColor: "#0070f3", fillOpacity: 0.08 + ratio * 0.48 };
+          }
+          return { color: "#0070f3", weight: 2.2, fillColor: "#0070f3", fillOpacity: 0.18 };
+        },
+        pointToLayer: (f, ll) => {
+          let fill = "#0070f3";
+          if (mode === "highlight_red") fill = "#ee0000";
+          else if (mode === "polygon_violet") fill = "#7928ca";
+          else if (mode === "categorical") fill = CLUSTER_COLORS[(f.properties._group || 0) % CLUSTER_COLORS.length];
+          return L.circleMarker(ll, { radius: ptRadius, color: "#fff", fillColor: fill, fillOpacity: 0.92, weight: isDense ? 0.8 : 1.5 });
+        },
+        onEachFeature: (f, l) => l.bindPopup(propsToPopupHtml("分析结果要素", f.properties))
+      }).addTo(analysisOverlay);
+
+      if (lyr.getBounds().isValid()) map.fitBounds(lyr.getBounds(), { padding: [56, 56] });
     }
 
     async function runGisTool() {
@@ -924,39 +1018,39 @@
           r: document.getElementById("toolR").value,
           is_meters: !!SYSTEMS[currentSys].spatial_demo.is_meters,
         };
-      } else if (currentTool === "heatmap") {
-        url = `/api/${currentSys}/gis/heatmap`;
-        payload = { table: document.getElementById("toolTable").value, grid_size: document.getElementById("toolGridSize").value };
-      } else if (currentTool === "bbox") {
-        url = `/api/${currentSys}/gis/bbox`;
-        payload = {
-          table: document.getElementById("toolTable").value,
-          min_x: document.getElementById("toolMinX").value,
-          min_y: document.getElementById("toolMinY").value,
-          max_x: document.getElementById("toolMaxX").value,
-          max_y: document.getElementById("toolMaxY").value,
-        };
-      } else if (currentTool === "nearest") {
-        url = `/api/${currentSys}/gis/nearest`;
-        payload = { table: document.getElementById("toolTable").value, x: document.getElementById("toolX").value, y: document.getElementById("toolY").value, k: document.getElementById("toolK").value };
       } else if (currentTool === "convex_hull") {
         url = `/api/${currentSys}/gis/convex_hull`;
         payload = { table: document.getElementById("toolTable").value };
-      } else if (currentTool === "cluster") {
-        url = `/api/${currentSys}/gis/cluster`;
-        payload = { table: document.getElementById("toolTable").value, k: document.getElementById("toolK").value };
       } else if (currentTool === "summarize") {
         url = `/api/${currentSys}/gis/summarize_within`;
         payload = { poly_table: document.getElementById("toolPolyTable").value, target_table: document.getElementById("toolTargetTable").value };
       } else if (currentTool === "intersect") {
         url = `/api/${currentSys}/gis/intersect`;
         payload = { table_a: document.getElementById("toolTableA").value, table_b: document.getElementById("toolTableB").value };
-      } else if (currentTool === "shortest_path") {
-        url = `/api/${currentSys}/gis/shortest_path`;
-        payload = { table: document.getElementById("toolTable").value, start_pk: document.getElementById("toolStartPk").value, end_pk: document.getElementById("toolEndPk").value, k_neighbors: document.getElementById("toolNeighbors").value };
-      } else if (currentTool === "metrics") {
-        url = `/api/${currentSys}/gis/metrics`;
-        payload = { table: document.getElementById("toolTable").value };
+      } else {
+        url = `/api/${currentSys}/gis/tool/${currentTool}`;
+        const elT = document.getElementById("toolTable");
+        const elA = document.getElementById("toolTableA");
+        const elB = document.getElementById("toolTableB");
+        const elR = document.getElementById("toolRadius");
+        const elK = document.getElementById("toolK");
+        const elRel = document.getElementById("toolRelation");
+        const elCol = document.getElementById("toolCol");
+        const elOp = document.getElementById("toolOp");
+        const elVal = document.getElementById("toolVal");
+        const elTol = document.getElementById("toolTol");
+        const elIters = document.getElementById("toolIters");
+        if (elT) payload.table = elT.value;
+        if (elA) payload.table_a = elA.value;
+        if (elB) payload.table_b = elB.value;
+        if (elR) payload.radius = elR.value;
+        if (elK) payload.k = elK.value;
+        if (elRel) payload.relation = elRel.value;
+        if (elCol) payload.col = elCol.value;
+        if (elOp) payload.op = elOp.value;
+        if (elVal) payload.val = elVal.value;
+        if (elTol) payload.tolerance = elTol.value;
+        if (elIters) payload.iterations = elIters.value;
       }
 
       const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
@@ -971,55 +1065,10 @@
           onEachFeature: (f, l) => l.bindPopup(propsToPopupHtml("缓冲区命中", f.properties))
         }).addTo(analysisOverlay);
         map.fitBounds(bufLyr.getBounds(), { padding: [56, 56] });
-      } else if (currentTool === "heatmap") {
-        const heatColor = (t) => t > 0.78 ? "#dc2626" : (t > 0.52 ? "#ea580c" : (t > 0.28 ? "#f59e0b" : "#fde047"));
-        const gridLyr = L.geoJSON(data.grid_geojson, {
-          style: (f) => {
-            const t = f.properties.intensity || 0;
-            const c = heatColor(t);
-            return { color: c, weight: 0.8, opacity: 0.45, fillColor: c, fillOpacity: 0.16 + t * 0.52 };
-          },
-          onEachFeature: (f, l) => l.bindPopup(propsToPopupHtml(`热点网格 ${f.properties.grid_id}`, {
-            "落入要素数": f.properties.count,
-            "核密度得分": f.properties.density_score,
-            "相对热度": Math.round(f.properties.intensity * 100) + "%"
-          }))
-        }).addTo(analysisOverlay);
-        if (gridLyr.getBounds().isValid()) map.fitBounds(gridLyr.getBounds(), { padding: [48, 48] });
-      } else if (currentTool === "bbox") {
-        const boxLyr = L.geoJSON(data.box_geojson, { style: { color: "#171717", weight: 2, dashArray: "6,4", fillColor: "#171717", fillOpacity: 0.06 } }).addTo(analysisOverlay);
-        L.geoJSON(data.matched_geojson, {
-          style: { color: "#0070f3", weight: 3, fillColor: "#0070f3", fillOpacity: 0.25 },
-          pointToLayer: (f, ll) => L.circleMarker(ll, { radius: 6.5, color: "#fff", fillColor: "#0070f3", fillOpacity: 1, weight: 1.8 }),
-          onEachFeature: (f, l) => l.bindPopup(propsToPopupHtml("拉框命中要素", f.properties))
-        }).addTo(analysisOverlay);
-        map.fitBounds(boxLyr.getBounds(), { padding: [56, 56] });
-      } else if (currentTool === "nearest") {
-        const [ox, oy] = data.origin;
-        L.circleMarker([oy, ox], { radius: 7.5, color: "#fff", fillColor: "#171717", fillOpacity: 1, weight: 2 }).bindPopup(`中心 (${ox}, ${oy})`).addTo(analysisOverlay);
-        const linesLyr = L.geoJSON(data.lines_geojson, {
-          style: { color: "#171717", weight: 2, dashArray: "4,4" },
-          onEachFeature: (f, l) => l.bindPopup(`目标 #${f.properties.pk} · 距离 ${f.properties.distance}`)
-        }).addTo(analysisOverlay);
-        L.geoJSON(data.matched_geojson, {
-          pointToLayer: (f, ll) => L.circleMarker(ll, { radius: 7, color: "#fff", fillColor: "#0070f3", fillOpacity: 1, weight: 2 }),
-          onEachFeature: (f, l) => l.bindPopup(propsToPopupHtml("最近邻要素", f.properties))
-        }).addTo(analysisOverlay);
-        if (linesLyr.getBounds().isValid()) map.fitBounds(linesLyr.getBounds(), { padding: [64, 64] });
       } else if (currentTool === "convex_hull") {
         const hullLyr = L.geoJSON(data.hull_geojson, { style: { color: "#7928ca", weight: 2.2, fillColor: "#7928ca", fillOpacity: 0.12 } })
           .bindPopup(propsToPopupHtml("最小外接凸包", data.hull_geojson.properties)).addTo(analysisOverlay);
         map.fitBounds(hullLyr.getBounds(), { padding: [56, 56] });
-      } else if (currentTool === "cluster") {
-        data.clusters.forEach((c) => {
-          const col = CLUSTER_COLORS[c.cluster_id % CLUSTER_COLORS.length];
-          if (c.hull) L.geoJSON({ type: "Feature", geometry: c.hull }, { style: { color: col, weight: 1.6, dashArray: "4,4", fillColor: col, fillOpacity: 0.08 } }).addTo(analysisOverlay);
-          L.circleMarker([c.centroid[1], c.centroid[0]], { radius: 8.5, color: "#171717", fillColor: col, fillOpacity: 1, weight: 2 }).bindPopup(`簇 #${c.cluster_id} 质心 (${c.count} 要素)`).addTo(analysisOverlay);
-        });
-        L.geoJSON(data.features_geojson, {
-          pointToLayer: (f, ll) => L.circleMarker(ll, { radius: 6, color: "#fff", fillColor: CLUSTER_COLORS[(f.properties._cluster || 0) % CLUSTER_COLORS.length], fillOpacity: 0.95, weight: 1.5 }),
-          onEachFeature: (f, l) => l.bindPopup(propsToPopupHtml(`簇 #${f.properties._cluster}`, f.properties))
-        }).addTo(analysisOverlay);
       } else if (currentTool === "summarize") {
         const maxCnt = Math.max(1, ...data.rows.map(r => r._within_count || 0));
         const polyLyr = L.geoJSON(data.polygons_geojson, {
@@ -1030,21 +1079,12 @@
       } else if (currentTool === "intersect") {
         const hlLyr = L.geoJSON(data.highlight_geojson, {
           style: { color: "#ee0000", weight: 2.8, fillColor: "#ee0000", fillOpacity: 0.18 },
-          pointToLayer: (f, ll) => L.circleMarker(ll, { radius: 7, color: "#fff", fillColor: "#ee0000", fillOpacity: 1, weight: 2 }),
+          pointToLayer: (f, ll) => L.circleMarker(ll, { radius: data.count > 60 ? 4.2 : 6.5, color: "#fff", fillColor: "#ee0000", fillOpacity: 1, weight: 1.5 }),
           onEachFeature: (f, l) => l.bindPopup(`相交要素：${f.properties.source} #${f.properties.pk}`)
         }).addTo(analysisOverlay);
         if (hlLyr.getBounds().isValid()) map.fitBounds(hlLyr.getBounds(), { padding: [56, 56] });
-      } else if (currentTool === "shortest_path") {
-        const pathLyr = L.geoJSON(data.path_geojson, { style: { color: "#171717", weight: 4, opacity: 0.92 } })
-          .bindPopup(`最短路径总距离：${data.total_distance} ${data.unit}`).addTo(analysisOverlay);
-        data.nodes.forEach((n, i) => {
-          L.circleMarker([n.coord[1], n.coord[0]], {
-            radius: (i === 0 || i === data.nodes.length - 1) ? 8 : 5,
-            color: "#fff", fillColor: i === 0 ? "#0070f3" : (i === data.nodes.length - 1 ? "#ee0000" : "#171717"),
-            fillOpacity: 1, weight: 2
-          }).bindPopup(`第 ${i + 1} 站：#${n.pk}`).addTo(analysisOverlay);
-        });
-        map.fitBounds(pathLyr.getBounds(), { padding: [64, 64] });
+      } else {
+        renderGenericOverlay(data);
       }
 
       document.getElementById("gisResultMeta").innerHTML = `
