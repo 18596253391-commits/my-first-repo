@@ -473,6 +473,40 @@
       .catalog-layout { grid-template-columns: 1fr; }
     }
 
+    .right-tab-bar {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+      padding: 4px; background: var(--canvas-soft);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .right-tab-btn {
+      border: none; background: transparent; padding: 6px 8px;
+      border-radius: var(--radius-sm); font-family: inherit;
+      font-size: 12px; font-weight: 500; color: var(--mute);
+      cursor: pointer; transition: all 0.14s;
+    }
+    .right-tab-btn:hover { color: var(--ink); }
+    .right-tab-btn.active {
+      background: var(--canvas); color: var(--ink);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+      border: 1px solid var(--hairline);
+    }
+    .preset-card-btn {
+      width: 100%; text-align: left; padding: 9px 11px;
+      border: 1px solid var(--hairline); border-radius: var(--radius-md);
+      background: var(--canvas); cursor: pointer;
+      display: flex; flex-direction: column; gap: 3px;
+      margin-bottom: 8px; transition: all 0.14s;
+    }
+    .preset-card-btn:hover { background: var(--canvas-soft); border-color: var(--hairline-strong); }
+    .preset-card-title { font-size: 12.5px; font-weight: 500; color: var(--ink); }
+    .preset-card-sub { font-size: 11px; color: var(--mute); font-family: var(--font-mono); }
+    .attr-table-row {
+      width: 100%; display: flex; align-items: center; justify-content: space-between;
+      padding: 5px 8px; border: none; background: transparent; border-radius: var(--radius-sm);
+      cursor: pointer; text-align: left; transition: background 0.12s;
+    }
+    .attr-table-row:hover { background: var(--canvas-soft); }
+
     @media (max-width: 1100px) {
       .result-drawer { left: 16px; right: 16px; }
       .mono-badge { display: none; }
@@ -493,12 +527,6 @@
       <select id="sysSelect" class="sys-select" onchange="switchSystem(this.value)"></select>
     </div>
 
-    <nav class="nav-tabs">
-      <button class="nav-tab active" data-view="view-map">地图分析</button>
-      <button class="nav-tab" data-view="view-crud">数据管理</button>
-      <button class="nav-tab" data-view="view-adv">专题查询</button>
-    </nav>
-
     <div class="topbar-right">
       <span class="mono-badge" id="topMetaChip">加载中...</span>
       <button class="btn" onclick="openStaticMapModal()">导出图片</button>
@@ -507,20 +535,30 @@
   </header>
 
   <main class="views">
-    <!-- ==================== View 1: Map Viewer ==================== -->
+    <!-- ==================== Unified Single-Workbench WebGIS ==================== -->
     <section class="view active" id="view-map">
       <div class="map-stage">
         <div id="leafletMap"></div>
+        <select id="crudTableSelect" style="display:none;"></select>
 
-        <!-- Left Floating: Layers -->
+        <!-- Left Floating: Unified Data Catalog (Spatial Layers + Business Tables + Basemap) -->
         <aside class="float-panel layers-panel">
           <div class="panel-head">
-            <span class="panel-title">空间图层</span>
-            <span class="panel-caption" id="coordModeTag">-</span>
+            <span class="panel-title">数据目录</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span class="panel-caption" id="coordModeTag">-</span>
+              <button class="btn btn-sm" style="height:22px;padding:0 7px;font-size:11px;" onclick="openCreateTableModal()">+ 新建表</button>
+            </div>
           </div>
           <div class="panel-body">
-            <div style="font-size:11px;color:var(--mute);margin-bottom:6px;padding:0 4px;">右键任意图层可打开属性表增删改</div>
+            <div class="micro-label" style="margin-bottom:4px;">空间图层（右键增删改）</div>
             <div id="layerTree"></div>
+
+            <div class="section-sep">
+              <div class="micro-label" style="margin-bottom:4px;">业务属性表（点击打开）</div>
+              <div id="attrTableList"></div>
+            </div>
+
             <div class="section-sep">
               <div class="micro-label">Basemap</div>
               <div class="seg-grid">
@@ -537,13 +575,13 @@
           </div>
         </aside>
 
-        <!-- Right Floating: Spatial Analysis Toolbox -->
+        <!-- Right Floating: Unified Spatial Analysis (30) & Topic Queries (4) -->
         <aside class="float-panel toolbox-panel">
-          <div class="panel-head">
-            <span class="panel-title">空间分析工具箱</span>
-            <span class="panel-caption">30 Tools</span>
+          <div class="right-tab-bar">
+            <button class="right-tab-btn active" id="rtab-gis" onclick="switchRightTab('gis')">空间分析 (30)</button>
+            <button class="right-tab-btn" id="rtab-topic" onclick="switchRightTab('topic')">专题查询 (4)</button>
           </div>
-          <div class="panel-body">
+          <div class="panel-body" id="rightPaneGis">
             <div class="field">
               <label>分析算法</label>
               <select id="toolSelect" onchange="onToolChange()">
@@ -594,6 +632,10 @@
             <div id="toolFormArea"></div>
             <button class="btn btn-primary btn-pill" style="width:100%;" onclick="runGisTool()">运行分析</button>
           </div>
+          <div class="panel-body" id="rightPaneTopic" style="display:none;">
+            <div class="tool-note" style="margin-bottom:10px;">一键执行跨表连接（Hash / Nested Loop）、嵌套子查询与视图消解，结果直接弹出在下方可缩放窗口并支持点击定位。</div>
+            <div id="presetBar"></div>
+          </div>
         </aside>
 
         <!-- Bottom-Left Coordinate Pill -->
@@ -618,69 +660,6 @@
           </div>
           <div class="drawer-sql-bar" id="drawerSqlBar" style="display:none;"></div>
           <div class="panel-body" id="gisResultTable"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== View 2: ArcGIS-Style Data Catalog & Attribute Table ==================== -->
-    <section class="view" id="view-crud">
-      <div class="workspace">
-        <div class="ws-inner" style="max-width:1320px;">
-          <div class="ws-header">
-            <h1 class="ws-title">数据管理 · Catalog &amp; Attribute Table</h1>
-            <span class="ws-sub">类 ArcGIS 目录树与属性表：支持新建/删除数据表、增删字段及记录在线编辑</span>
-          </div>
-          <div class="catalog-layout">
-            <!-- Left: Table Catalog -->
-            <div class="ws-card">
-              <div class="ws-toolbar" style="padding:10px 12px;">
-                <span style="font-size:12.5px;font-weight:600;color:var(--ink);">数据表目录</span>
-                <button class="btn btn-sm btn-primary" onclick="openCreateTableModal()">+ 新建表</button>
-              </div>
-              <div class="catalog-list" id="catalogTableList"></div>
-            </div>
-
-            <!-- Right: Attribute Table -->
-            <div class="ws-card">
-              <div class="ws-toolbar">
-                <div class="ws-group">
-                  <select id="crudTableSelect" onchange="onCrudTableChange()" style="display:none;"></select>
-                  <input type="text" id="crudSearch" placeholder="按编号、范围(如 1001..1010)或关键字检索..." style="width:270px;" onkeydown="if(event.key==='Enter') runUnifiedQuery()" />
-                  <button class="btn btn-primary" onclick="runUnifiedQuery()">搜索</button>
-                  <button class="btn" onclick="resetUnifiedQuery()">全部</button>
-                </div>
-                <div class="ws-group">
-                  <button class="btn" onclick="openAddColumnModal()">+ 新增字段</button>
-                  <button class="btn" onclick="openDropColumnModal()">删除字段</button>
-                  <button class="btn btn-primary" onclick="openInsertModal()">+ 新增记录</button>
-                  <button class="btn btn-danger" onclick="dropCurrentTable()">删除此表</button>
-                </div>
-              </div>
-              <div class="meta-strip" id="crudMetaBar"></div>
-              <div class="table-scroll" id="crudTableWrap"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== View 3: Business Topic Queries ==================== -->
-    <section class="view" id="view-adv">
-      <div class="workspace">
-        <div class="ws-inner">
-          <div class="ws-header">
-            <h1 class="ws-title">专题查询</h1>
-            <span class="ws-sub">一键查看跨表关联明细、条件筛选与常用业务专题</span>
-          </div>
-          <div class="ws-card">
-            <div class="ws-toolbar">
-              <div class="ws-group" id="presetBar"></div>
-            </div>
-            <div class="meta-strip" id="advMetaBar">
-              <span>点击上方专题按钮即可实时生成查询结果</span>
-            </div>
-            <div class="table-scroll" id="advTableWrap"></div>
-          </div>
         </div>
       </div>
     </section>
@@ -746,25 +725,31 @@
 
     let mapAttrTable = null;
 
-    function openLayerContextMenu(e, tableName) {
+    function openLayerContextMenu(e, tableName, isSpatial = true) {
       e.preventDefault();
       e.stopPropagation();
       const menu = document.getElementById("layerCtxMenu");
       menu.innerHTML = `
-        <div class="ctx-head">图层 · ${escapeHtml(tableName)}</div>
+        <div class="ctx-head">${isSpatial ? "图层" : "属性表"} · ${escapeHtml(tableName)}</div>
         <button class="ctx-item" onclick="closeLayerContextMenu(); openLayerAttributeTable('${escapeHtml(tableName)}')">打开属性表（增删改）</button>
-        <button class="ctx-item" onclick="closeLayerContextMenu(); zoomToLayer('${escapeHtml(tableName)}')">缩放至该图层</button>
+        ${isSpatial ? `<button class="ctx-item" onclick="closeLayerContextMenu(); zoomToLayer('${escapeHtml(tableName)}')">缩放至该图层</button>` : ""}
         <div class="ctx-sep"></div>
-        <button class="ctx-item" onclick="closeLayerContextMenu(); openLayerAttrAndModal('${escapeHtml(tableName)}', 'insert')">+ 新增要素记录</button>
-        <button class="ctx-item" onclick="closeLayerContextMenu(); openLayerAttrAndModal('${escapeHtml(tableName)}', 'add_col')">+ 新增属性字段</button>
-        <button class="ctx-item" onclick="closeLayerContextMenu(); openLayerAttrAndModal('${escapeHtml(tableName)}', 'drop_col')">删除属性字段</button>
+        <button class="ctx-item" onclick="closeLayerContextMenu(); openLayerAttrAndModal('${escapeHtml(tableName)}', 'insert')">+ 新增记录</button>
+        <button class="ctx-item" onclick="closeLayerContextMenu(); openLayerAttrAndModal('${escapeHtml(tableName)}', 'add_col')">+ 新增字段</button>
+        <button class="ctx-item" onclick="closeLayerContextMenu(); openLayerAttrAndModal('${escapeHtml(tableName)}', 'drop_col')">删除字段</button>
         <div class="ctx-sep"></div>
-        <button class="ctx-item" onclick="closeLayerContextMenu(); jumpToCatalogTable('${escapeHtml(tableName)}')">在数据管理全屏打开</button>
-        <button class="ctx-item danger" onclick="closeLayerContextMenu(); dropTableByName('${escapeHtml(tableName)}')">删除该图层表</button>
+        <button class="ctx-item danger" onclick="closeLayerContextMenu(); dropTableByName('${escapeHtml(tableName)}')">删除此数据表</button>
       `;
       menu.style.left = Math.min(e.clientX, window.innerWidth - 210) + "px";
       menu.style.top = Math.min(e.clientY, window.innerHeight - 260) + "px";
       menu.classList.add("open");
+    }
+
+    function switchRightTab(tab) {
+      document.getElementById("rtab-gis").classList.toggle("active", tab === "gis");
+      document.getElementById("rtab-topic").classList.toggle("active", tab === "topic");
+      document.getElementById("rightPaneGis").style.display = tab === "gis" ? "block" : "none";
+      document.getElementById("rightPaneTopic").style.display = tab === "topic" ? "block" : "none";
     }
 
     function closeLayerContextMenu() {
@@ -1458,7 +1443,7 @@
       document.getElementById("resultDrawer").classList.add("open");
     }
 
-    // ==================== Bootstrap & Views ====================
+    // ==================== Bootstrap & Unified Workbench ====================
     async function bootstrap() {
       const res = await fetch("/api/systems");
       SYSTEMS = await res.json();
@@ -1468,16 +1453,6 @@
       sel.innerHTML = "";
       Object.entries(SYSTEMS).forEach(([k, v]) => {
         sel.add(new Option(v.name, k, false, k === currentSys));
-      });
-
-      document.querySelectorAll(".nav-tab").forEach(btn => {
-        btn.onclick = () => {
-          document.querySelectorAll(".nav-tab").forEach(b => b.classList.remove("active"));
-          document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-          btn.classList.add("active");
-          document.getElementById(btn.dataset.view).classList.add("active");
-          if (btn.dataset.view === "view-map" && map) setTimeout(() => map.invalidateSize(), 60);
-        };
       });
 
       await switchSystem(currentSys);
@@ -1498,58 +1473,54 @@
       const crudSel = document.getElementById("crudTableSelect");
       crudSel.innerHTML = "";
       currentMeta.tables.forEach(t => {
-        crudSel.add(new Option(`${t.name} (${t.count}) [PK: ${t.primary_key}]`, t.name));
+        crudSel.add(new Option(t.name, t.name));
       });
       const fallbackTable = currentMeta.tables.some(t => t.name === cfg.default_table)
         ? cfg.default_table
         : (currentMeta.tables[0]?.name || "");
       crudSel.value = fallbackTable;
-      document.getElementById("crudSearch").value = "";
       renderCatalogList(fallbackTable);
 
+      const PRESET_TAGS = {
+        join_hash: "HASH JOIN",
+        join_nl: "NESTED LOOP JOIN",
+        subquery: "IN SUBQUERY",
+        view: "SQL VIEW",
+      };
       const pBar = document.getElementById("presetBar");
       pBar.innerHTML = "";
       cfg.presets.forEach(p => {
         const b = document.createElement("button");
-        b.className = "btn";
-        b.textContent = p.label;
-        b.onclick = () => runPreset(p.id);
+        b.className = "preset-card-btn";
+        b.innerHTML = `
+          <span class="preset-card-title">${escapeHtml(p.label)}</span>
+          <span class="preset-card-sub">${PRESET_TAGS[p.id] || "SQL QUERY"}</span>
+        `;
+        b.onclick = () => runPreset(p.id, p.label);
         pBar.appendChild(b);
       });
 
-      await runUnifiedQuery();
       await loadWebGisLayers();
-      document.getElementById("advTableWrap").innerHTML = '<div class="empty-state">点击上方专题按钮即可实时生成查询结果</div>';
     }
 
     let ddlMode = "create_table";
 
     function renderCatalogList(activeTable) {
-      const box = document.getElementById("catalogTableList");
+      const box = document.getElementById("attrTableList");
       if (!box || !currentMeta) return;
-      box.innerHTML = currentMeta.tables.map(t => `
-        <button class="catalog-item ${t.name === activeTable ? "active" : ""}" onclick="selectCatalogTable('${escapeHtml(t.name)}')">
-          <div style="min-width:0;">
-            <div class="catalog-name">${escapeHtml(t.name)}</div>
-            <div class="catalog-meta">${t.count} 行 · PK: ${escapeHtml(t.primary_key)}</div>
-          </div>
-          <span class="tag-pill ${t.geom_col ? "spatial" : ""}">${t.geom_col ? "图层" : "属性表"}</span>
+      const nonSpatial = currentMeta.tables.filter(t => !t.geom_col);
+      if (!nonSpatial.length) {
+        box.innerHTML = '<div style="font-size:11.5px;color:var(--mute);padding:4px 6px;">暂无纯属性表</div>';
+        return;
+      }
+      box.innerHTML = nonSpatial.map(t => `
+        <button class="attr-table-row" title="点击打开属性表 / 右键管理"
+          onclick="openLayerAttributeTable('${escapeHtml(t.name)}')"
+          oncontextmenu="openLayerContextMenu(event, '${escapeHtml(t.name)}', false)">
+          <span class="layer-name" style="font-family:var(--font-mono);font-size:12px;">${escapeHtml(t.name)}</span>
+          <span class="layer-cnt">${t.count}</span>
         </button>
       `).join("");
-    }
-
-    function selectCatalogTable(tname) {
-      document.getElementById("crudTableSelect").value = tname;
-      document.getElementById("crudSearch").value = "";
-      renderCatalogList(tname);
-      runUnifiedQuery();
-    }
-
-    function onCrudTableChange() {
-      const tname = document.getElementById("crudTableSelect").value;
-      document.getElementById("crudSearch").value = "";
-      renderCatalogList(tname);
-      runUnifiedQuery();
     }
 
     function openCreateTableModal() {
@@ -1629,10 +1600,8 @@
       await switchSystem(currentSys);
       if (targetAfter && currentMeta.tables.some(t => t.name === targetAfter)) {
         document.getElementById("crudTableSelect").value = targetAfter;
-        renderCatalogList(targetAfter);
-      }
-      await runUnifiedQuery(data.sql);
-      if (wasMapAttr && currentMeta.tables.some(t => t.name === wasMapAttr)) {
+        await openLayerAttributeTable(targetAfter, "", data.sql);
+      } else if (wasMapAttr && currentMeta.tables.some(t => t.name === wasMapAttr)) {
         await openLayerAttributeTable(wasMapAttr, "", data.sql);
       }
     }
@@ -1645,33 +1614,6 @@
       if (!res.ok || data.error) { showToast("删除失败：" + (data.error || "未知错误")); return; }
       showToast(data.message);
       await switchSystem(currentSys);
-      await runUnifiedQuery(data.sql);
-    }
-
-    function resetUnifiedQuery() {
-      document.getElementById("crudSearch").value = "";
-      runUnifiedQuery();
-    }
-
-    async function runUnifiedQuery(overrideSql = null) {
-      const tname = document.getElementById("crudTableSelect").value;
-      const q = (document.getElementById("crudSearch").value || "").trim();
-      const res = await fetch(`/api/${currentSys}/table/${tname}/query`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ q, strategy: "auto" }),
-      });
-      crudCache = await res.json();
-      const sqlText = overrideSql || crudCache.sql || `SELECT * FROM ${tname};`;
-      document.getElementById("crudMetaBar").innerHTML = `
-        <code class="sql-inline">${escapeHtml(sqlText)}</code>
-        <span>共 <strong>${crudCache.total}</strong> 条 · <strong>${crudCache.cost_ms} ms</strong></span>
-      `;
-      renderTableHTML("crudTableWrap", crudCache.rows, {
-        columns: crudCache.columns,
-        primaryKey: crudCache.primary_key,
-        allowActions: true,
-      });
     }
 
     function openInsertModal() {
@@ -1724,8 +1666,6 @@
       showToast(data.message || "已保存");
       await switchSystem(currentSys);
       document.getElementById("crudTableSelect").value = tname;
-      renderCatalogList(tname);
-      await runUnifiedQuery(data.sql);
       if (wasMapAttr) await openLayerAttributeTable(tname, "", data.sql);
     }
 
@@ -1739,19 +1679,37 @@
       showToast(data.message);
       await switchSystem(currentSys);
       document.getElementById("crudTableSelect").value = tname;
-      renderCatalogList(tname);
-      await runUnifiedQuery(data.sql);
       if (wasMapAttr) await openLayerAttributeTable(tname, "", data.sql);
     }
 
-    async function runPreset(presetId) {
+    function extractWktPoint(row) {
+      for (const [k, v] of Object.entries(row || {})) {
+        if (typeof v !== "string") continue;
+        const m = v.match(/(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/);
+        if (m && (v.startsWith("POINT") || v.startsWith("LINESTRING") || v.startsWith("POLYGON"))) {
+          return [parseFloat(m[1]), parseFloat(m[2])];
+        }
+      }
+      return null;
+    }
+
+    async function runPreset(presetId, label = "专题查询") {
       const res = await fetch(`/api/${currentSys}/preset/${presetId}`);
       const data = await res.json();
-      document.getElementById("advMetaBar").innerHTML = `
-        <code class="sql-inline">${escapeHtml(data.sql || data.desc)}</code>
-        <span>共 <strong>${data.count}</strong> 条 · <strong>${data.cost_ms} ms</strong></span>
+      mapAttrTable = null;
+      const rowsWithFly = (data.rows || []).map(r => {
+        const pt = extractWktPoint(r);
+        return pt ? { ...r, _fly: pt } : r;
+      });
+      document.getElementById("gisResultMeta").innerHTML = `
+        <span class="tag-pill spatial" style="font-size:11px;">专题查询 · ${escapeHtml(label)}</span>
+        <span class="panel-caption" style="flex-shrink:0;">共 ${data.count} 条 · ${data.cost_ms} ms</span>
       `;
-      renderTableHTML("advTableWrap", data.rows);
+      const sqlBar = document.getElementById("drawerSqlBar");
+      sqlBar.style.display = "flex";
+      sqlBar.innerHTML = `<code class="sql-inline" title="${escapeHtml(data.sql || data.desc)}">${escapeHtml(data.sql || data.desc)}</code>`;
+      renderTableHTML("gisResultTable", rowsWithFly);
+      document.getElementById("resultDrawer").classList.add("open");
     }
 
     function openStaticMapModal() {
