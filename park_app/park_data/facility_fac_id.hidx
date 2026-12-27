@@ -4,51 +4,51 @@
     "0": [
       {
         "key": "F028",
-        "offset": 6440
+        "offset": 5993
       },
       {
         "key": "F035",
-        "offset": 8097
+        "offset": 7533
       },
       {
         "key": "F042",
-        "offset": 9765
+        "offset": 9084
       },
       {
         "key": "F079",
-        "offset": 18598
+        "offset": 17294
       }
     ],
     "1": [
       {
         "key": "F029",
-        "offset": 6676
+        "offset": 6213
       },
       {
         "key": "F036",
-        "offset": 8334
+        "offset": 7753
       },
       {
         "key": "F043",
-        "offset": 10007
+        "offset": 9310
       },
       {
         "key": "F050",
-        "offset": 11676
+        "offset": 10858
       }
     ],
     "2": [
       {
         "key": "F037",
-        "offset": 8577
+        "offset": 7979
       },
       {
         "key": "F044",
-        "offset": 10238
+        "offset": 9522
       },
       {
         "key": "F051",
-        "offset": 11916
+        "offset": 11081
       }
     ],
     "3": [
@@ -58,299 +58,299 @@
       },
       {
         "key": "F038",
-        "offset": 8813
+        "offset": 8199
       },
       {
         "key": "F045",
-        "offset": 10475
+        "offset": 9741
       },
       {
         "key": "F052",
-        "offset": 12159
+        "offset": 11307
       }
     ],
     "4": [
       {
         "key": "F002",
-        "offset": 231
+        "offset": 214
       },
       {
         "key": "F039",
-        "offset": 9050
+        "offset": 8419
       },
       {
         "key": "F046",
-        "offset": 10706
+        "offset": 9955
       },
       {
         "key": "F053",
-        "offset": 12390
+        "offset": 11521
       },
       {
         "key": "F060",
-        "offset": 14058
+        "offset": 13072
       }
     ],
     "5": [
       {
         "key": "F003",
-        "offset": 474
+        "offset": 440
       },
       {
         "key": "F010",
-        "offset": 2130
+        "offset": 1978
       },
       {
         "key": "F047",
-        "offset": 10945
+        "offset": 10178
       },
       {
         "key": "F054",
-        "offset": 12627
+        "offset": 11741
       },
       {
         "key": "F061",
-        "offset": 14295
+        "offset": 13292
       }
     ],
     "6": [
       {
         "key": "F004",
-        "offset": 704
+        "offset": 654
       },
       {
         "key": "F011",
-        "offset": 2366
+        "offset": 2198
       },
       {
         "key": "F048",
-        "offset": 11185
+        "offset": 10401
       },
       {
         "key": "F055",
-        "offset": 12858
+        "offset": 11955
       },
       {
         "key": "F062",
-        "offset": 14526
+        "offset": 13506
       }
     ],
     "7": [
       {
         "key": "F005",
-        "offset": 941
+        "offset": 872
       },
       {
         "key": "F012",
-        "offset": 2617
+        "offset": 2433
       },
       {
         "key": "F049",
-        "offset": 11431
+        "offset": 10629
       },
       {
         "key": "F056",
-        "offset": 13100
+        "offset": 12181
       },
       {
         "key": "F063",
-        "offset": 14763
+        "offset": 13726
       },
       {
         "key": "F070",
-        "offset": 16437
+        "offset": 15282
       }
     ],
     "8": [
       {
         "key": "F006",
-        "offset": 1172
+        "offset": 1086
       },
       {
         "key": "F013",
-        "offset": 2857
+        "offset": 2656
       },
       {
         "key": "F020",
-        "offset": 4548
+        "offset": 4234
       },
       {
         "key": "F057",
-        "offset": 13337
+        "offset": 12401
       },
       {
         "key": "F064",
-        "offset": 14994
+        "offset": 13940
       },
       {
         "key": "F071",
-        "offset": 16683
+        "offset": 15511
       }
     ],
     "9": [
       {
         "key": "F007",
-        "offset": 1408
+        "offset": 1306
       },
       {
         "key": "F014",
-        "offset": 3102
+        "offset": 2885
       },
       {
         "key": "F021",
-        "offset": 4784
+        "offset": 4454
       },
       {
         "key": "F058",
-        "offset": 13579
+        "offset": 12627
       },
       {
         "key": "F065",
-        "offset": 15237
+        "offset": 14166
       },
       {
         "key": "F072",
-        "offset": 16923
+        "offset": 15734
       }
     ],
     "10": [
       {
         "key": "F008",
-        "offset": 1645
+        "offset": 1526
       },
       {
         "key": "F015",
-        "offset": 3341
+        "offset": 3108
       },
       {
         "key": "F022",
-        "offset": 5015
+        "offset": 4668
       },
       {
         "key": "F059",
-        "offset": 13821
+        "offset": 12852
       },
       {
         "key": "F066",
-        "offset": 15467
+        "offset": 14380
       },
       {
         "key": "F073",
-        "offset": 17155
+        "offset": 15950
       },
       {
         "key": "F080",
-        "offset": 18844
+        "offset": 17523
       }
     ],
     "11": [
       {
         "key": "F009",
-        "offset": 1888
+        "offset": 1752
       },
       {
         "key": "F016",
-        "offset": 3593
+        "offset": 3342
       },
       {
         "key": "F023",
-        "offset": 5251
+        "offset": 4887
       },
       {
         "key": "F030",
-        "offset": 6913
+        "offset": 6433
       },
       {
         "key": "F067",
-        "offset": 15713
+        "offset": 14609
       },
       {
         "key": "F074",
-        "offset": 17401
+        "offset": 16179
       }
     ],
     "12": [
       {
         "key": "F017",
-        "offset": 3828
+        "offset": 3562
       },
       {
         "key": "F024",
-        "offset": 5481
+        "offset": 5101
       },
       {
         "key": "F031",
-        "offset": 7156
+        "offset": 6659
       },
       {
         "key": "F068",
-        "offset": 15958
+        "offset": 14836
       },
       {
         "key": "F075",
-        "offset": 17634
+        "offset": 16396
       }
     ],
     "13": [
       {
         "key": "F018",
-        "offset": 4070
+        "offset": 3788
       },
       {
         "key": "F025",
-        "offset": 5724
+        "offset": 5327
       },
       {
         "key": "F032",
-        "offset": 7393
+        "offset": 6879
       },
       {
         "key": "F069",
-        "offset": 16197
+        "offset": 15059
       },
       {
         "key": "F076",
-        "offset": 17873
+        "offset": 16619
       }
     ],
     "14": [
       {
         "key": "F019",
-        "offset": 4312
+        "offset": 4014
       },
       {
         "key": "F026",
-        "offset": 5954
+        "offset": 5541
       },
       {
         "key": "F033",
-        "offset": 7624
+        "offset": 7093
       },
       {
         "key": "F040",
-        "offset": 9293
+        "offset": 8645
       },
       {
         "key": "F077",
-        "offset": 18118
+        "offset": 16848
       }
     ],
     "15": [
       {
         "key": "F027",
-        "offset": 6197
+        "offset": 5767
       },
       {
         "key": "F034",
-        "offset": 7867
+        "offset": 7319
       },
       {
         "key": "F041",
-        "offset": 9535
+        "offset": 8871
       },
       {
         "key": "F078",
-        "offset": 18358
+        "offset": 17071
       }
     ]
   }

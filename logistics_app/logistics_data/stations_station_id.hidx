@@ -4,49 +4,49 @@
     "0": [
       {
         "key": 107,
-        "offset": 924
+        "offset": 911
       },
       {
         "key": 114,
-        "offset": 2020
+        "offset": 1961
       }
     ],
     "1": [
       {
         "key": 108,
-        "offset": 1081
+        "offset": 1062
       },
       {
         "key": 115,
-        "offset": 2174
+        "offset": 2109
       }
     ],
     "2": [
       {
         "key": 109,
-        "offset": 1238
+        "offset": 1213
       },
       {
         "key": 116,
-        "offset": 2331
+        "offset": 2260
       }
     ],
     "3": [
       {
         "key": 117,
-        "offset": 2491
+        "offset": 2414
       }
     ],
     "4": [
       {
         "key": 118,
-        "offset": 2648
+        "offset": 2565
       }
     ],
     "5": [
       {
         "key": 119,
-        "offset": 2805
+        "offset": 2716
       }
     ],
     "6": [],
@@ -72,7 +72,7 @@
       },
       {
         "key": 110,
-        "offset": 1392
+        "offset": 1361
       }
     ],
     "13": [
@@ -82,7 +82,7 @@
       },
       {
         "key": 111,
-        "offset": 1546
+        "offset": 1507
       }
     ],
     "14": [
@@ -92,21 +92,21 @@
       },
       {
         "key": 112,
-        "offset": 1703
+        "offset": 1658
       }
     ],
     "15": [
       {
         "key": 106,
-        "offset": 770
+        "offset": 764
       },
       {
         "key": 113,
-        "offset": 1863
+        "offset": 1811
       },
       {
         "key": 120,
-        "offset": 2959
+        "offset": 2864
       }
     ]
   }

@@ -742,9 +742,12 @@
         const gLayer = L.geoJSON(lyr.geojson, {
           style: (feature) => {
             if (feature.geometry.type === "Polygon") {
-              return { color: lyr.color, weight: 1.4, dashArray: "5,4", fillColor: lyr.color, fillOpacity: 0.06 };
+              return { color: lyr.color, weight: 1.4, dashArray: "5,4", fillColor: lyr.color, fillOpacity: 0.08 };
             }
-            return { color: lyr.color, weight: isDense ? 1.4 : 2.0, opacity: 0.58 };
+            if (lyr.count > 120) {
+              return { color: lyr.color, weight: 1.0, opacity: 0.22 };
+            }
+            return { color: lyr.color, weight: isDense ? 1.4 : 2.0, opacity: 0.68 };
           },
           pointToLayer: (feature, latlng) =>
             L.circleMarker(latlng, {

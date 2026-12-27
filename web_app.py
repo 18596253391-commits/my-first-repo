@@ -20,6 +20,7 @@ from lake_app.init_lake_data import DATA_DIR as LAKE_DIR, init_lake_db, render_l
 from logistics_app.init_logistics_data import DATA_DIR as LOGISTICS_DIR, init_logistics_db, render_combined_map
 from minidb import Database
 from minidb.arcgis_tools import run_arcgis_tool
+from minidb.beautify_data import beautify_system
 from minidb.enrich_data import enrich_system
 from minidb.spatial import Geometry, SpatialEngine
 from minidb.sql_parser import execute_sql
@@ -357,6 +358,8 @@ def api_reset(sys_key: str):
     db = cfg["init_fn"](reset=True)
     if sys_key == "logistics":
         enrich_system(sys_key, db)
+    if sys_key in ("logistics", "bike", "lake", "park"):
+        beautify_system(sys_key, db)
     DB_CACHE[sys_key] = db
     cfg["map_fn"](db, os.path.join(cfg["data_dir"], cfg["map_file"]))
     return jsonify({"ok": True, "message": "演示数据与索引已重置"})
