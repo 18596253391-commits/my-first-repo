@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MiniDB GeoOnline · Vercel Design System</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 76 65'><path d='M37.5 0L75 65H0z' fill='%23171717'/></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -675,7 +676,7 @@
                 <div class="field"><label>关联编号列</label><select id="subInnerCol"></select></div>
               </div>
               <div class="field-row">
-                <div class="field"><label>条件字段</label><select id="subWhereCol"></select></div>
+                <div class="field"><label>条件字段</label><select id="subWhereCol" onchange="loadSubValueHints()"></select></div>
                 <div class="field"><label>判断</label>
                   <select id="subWhereOp">
                     <option value="=">等于</option>
@@ -688,7 +689,11 @@
                   </select>
                 </div>
               </div>
-              <div class="field"><label>条件值（留空则匹配全部）</label><input type="text" id="subWhereVal" placeholder="例如 电助力 / 需关注 / 10" /></div>
+              <div class="field">
+                <label>条件值（可下拉点选或手动输入）</label>
+                <input type="text" id="subWhereVal" list="subWhereHints" placeholder="点击选择或输入条件值" />
+                <datalist id="subWhereHints"></datalist>
+              </div>
               <button class="btn btn-primary btn-pill" style="width:100%;margin-top:4px;" onclick="runCustomSubquery()">按条件筛选记录</button>
             </div>
           </div>
@@ -710,6 +715,7 @@
           <div class="panel-head" id="drawerDragHeader" style="padding:8px 14px;gap:8px;flex-wrap:wrap;" title="按住标题栏可拖动位置，拖动四边/四角可自由缩放">
             <div id="gisResultMeta" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;min-width:0;"></div>
             <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+              <button class="btn btn-sm" onclick="exportDrawerCsv()">导出 CSV</button>
               <button class="btn btn-sm" id="drawerExpandBtn" onclick="toggleDrawerExpand()">放大</button>
               <button class="btn btn-sm" onclick="closeResultDrawer()">收起</button>
             </div>
@@ -893,6 +899,28 @@
       await dropCurrentTable();
     }
 
+    let lastDrawerRows = [];
+    let lastDrawerCols = [];
+    let lastDrawerFilename = "minidb_export";
+
+    function exportDrawerCsv() {
+      if (!lastDrawerRows || !lastDrawerRows.length) { showToast("当前没有可导出的数据"); return; }
+      const cols = (lastDrawerCols.length ? lastDrawerCols : Object.keys(lastDrawerRows[0])).filter(c => !c.startsWith("_fly"));
+      const esc = (v) => {
+        const s = v === null || v === undefined ? "" : String(v);
+        return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      };
+      const lines = [cols.map(esc).join(",")];
+      lastDrawerRows.forEach(r => lines.push(cols.map(c => esc(r[c])).join(",")));
+      const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${currentSys}_${lastDrawerFilename}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast(`已导出 ${lastDrawerRows.length} 行数据至 CSV`);
+    }
+
     function showToast(msg) {
       const el = document.getElementById("toast");
       el.textContent = msg;
@@ -911,6 +939,11 @@
 
     function renderTableHTML(containerId, rows, opts = {}) {
       const wrap = document.getElementById(containerId);
+      if (containerId === "gisResultTable") {
+        lastDrawerRows = rows || [];
+        lastDrawerCols = opts.columns || [];
+        lastDrawerFilename = mapAttrTable || currentTool || "query_result";
+      }
       if (!rows || rows.length === 0) {
         wrap.innerHTML = '<div class="empty-state">暂无匹配记录</div>';
         return;
@@ -1068,8 +1101,9 @@
 
         const item = document.createElement("label");
         item.className = "layer-item";
-        item.title = "右键打开属性表 / 增删改 / 缩放至图层";
+        item.title = "右键或双击打开属性表 / 增删改 / 缩放至图层";
         item.oncontextmenu = (e) => openLayerContextMenu(e, lyr.table);
+        item.ondblclick = (e) => { e.preventDefault(); openLayerAttributeTable(lyr.table); };
         item.innerHTML = `
           <div class="layer-left">
             <input type="checkbox" checked onchange="toggleLayer('${lyr.table}', this.checked)" />
@@ -1603,6 +1637,19 @@
       _fillColSelect("subInnerCol", tI.columns, common || tI.primary_key);
       const nonGeom = tI.columns.filter(c => c !== tI.geom_col);
       _fillColSelect("subWhereCol", nonGeom, nonGeom.find(c => c !== (common || tI.primary_key)) || nonGeom[0]);
+      loadSubValueHints();
+    }
+
+    async function loadSubValueHints() {
+      const tname = document.getElementById("subInnerTable")?.value;
+      const col = document.getElementById("subWhereCol")?.value;
+      const dl = document.getElementById("subWhereHints");
+      if (!tname || !col || !dl) return;
+      try {
+        const res = await fetch(`/api/${currentSys}/table/${tname}/distinct/${encodeURIComponent(col)}`);
+        const data = await res.json();
+        dl.innerHTML = (data.values || []).map(v => `<option value="${escapeHtml(v)}"></option>`).join("");
+      } catch (e) {}
     }
 
     function showTopicDrawer(title, data) {
@@ -1774,13 +1821,21 @@
       modalMode = "insert";
       editingPk = null;
       const tname = document.getElementById("crudTableSelect").value;
+      const tmeta = currentMeta?.tables.find(t => t.name === tname);
+      const geomCol = tmeta?.geom_col;
+      const autoWkt = pickedPoint ? `POINT(${pickedPoint.x} ${pickedPoint.y})` : "";
       document.getElementById("modalTitle").textContent = `新增记录 · ${tname}`;
-      document.getElementById("modalForm").innerHTML = crudCache.columns.map(col => `
-        <div class="form-row">
-          <label>${escapeHtml(col)}${col === crudCache.primary_key ? " *" : ""}</label>
-          <input type="text" data-col="${escapeHtml(col)}" placeholder="${escapeHtml(col)}" />
-        </div>
-      `).join("");
+      document.getElementById("modalForm").innerHTML = crudCache.columns.map(col => {
+        const isGeom = geomCol && col === geomCol;
+        const val = isGeom ? autoWkt : "";
+        const ph = isGeom ? "点击地图可自动拾取，如 POINT(114.365 30.525)" : col;
+        return `
+          <div class="form-row">
+            <label>${escapeHtml(col)}${col === crudCache.primary_key ? " *" : ""}</label>
+            <input type="text" data-col="${escapeHtml(col)}" value="${escapeHtml(val)}" placeholder="${escapeHtml(ph)}" />
+          </div>
+        `;
+      }).join("");
       document.getElementById("recordModal").classList.add("open");
     }
 

@@ -13,6 +13,9 @@ import os
 import time
 from typing import Any, Dict
 
+import matplotlib
+matplotlib.use("Agg")
+
 from flask import Flask, jsonify, render_template, request, send_file
 
 from bike_app.init_bike_data import DATA_DIR as BIKE_DIR, init_bike_db, render_bike_map
@@ -488,6 +491,26 @@ def api_index_query(sys_key: str):
         return jsonify({"error": "未知模式"}), 400
     cost_ms = round((time.perf_counter() - t0) * 1000, 3)
     return jsonify({"rows": rows, "count": len(rows), "cost_ms": cost_ms, "algo": algo})
+
+
+@app.route("/api/<sys_key>/table/<table_name>/distinct/<col_name>")
+def api_distinct_values(sys_key: str, table_name: str, col_name: str):
+    """返回指定字段的去重候选值（供跨表筛选输入框智能联想）"""
+    db = get_db(sys_key)
+    rows = db.select_all(table_name)
+    seen = []
+    seen_set = set()
+    for r in rows:
+        v = r.get(col_name)
+        if v is None or v == "":
+            continue
+        s = str(v)
+        if s not in seen_set:
+            seen_set.add(s)
+            seen.append(s)
+            if len(seen) >= 40:
+                break
+    return jsonify({"values": seen})
 
 
 @app.route("/api/<sys_key>/query/join", methods=["POST"])
