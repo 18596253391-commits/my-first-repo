@@ -326,14 +326,24 @@ class Database:
         return self.spatial_engine.query_bbox(storage.scan_all(), storage.geom_col, min_x, min_y, max_x, max_y)
 
     def spatial_within_distance(
-        self, table_name: str, center_x: float, center_y: float, radius: float
+        self, table_name: str, center_x: float, center_y: float, radius: float, is_meters: bool = False
     ) -> List[Dict]:
         storage = self._get_table(table_name)
         if not storage.geom_col:
             raise ValueError(f"表 '{table_name}' 未指定空间列 geom_col")
+        if is_meters:
+            return self.spatial_engine.query_within_distance_auto(
+                storage.scan_all(), storage.geom_col, center_x, center_y, radius, is_meters=True
+            )
         return self.spatial_engine.query_within_distance(
             storage.scan_all(), storage.geom_col, center_x, center_y, radius
         )
+
+    def spatial_density_grid(self, table_name: str, grid_size: int = 8) -> Dict[str, Any]:
+        storage = self._get_table(table_name)
+        if not storage.geom_col:
+            raise ValueError(f"表 '{table_name}' 未指定空间列 geom_col")
+        return self.spatial_engine.compute_density_grid(storage.scan_all(), storage.geom_col, grid_size=grid_size)
 
     def spatial_in_polygon(self, table_name: str, polygon_wkt: str) -> List[Dict]:
         storage = self._get_table(table_name)

@@ -222,14 +222,122 @@ class SpatialEngine:
 
     @staticmethod
     def generate_buffer_polygon(
-        center_x: float, center_y: float, radius: float, segments: int = 36
+        center_x: float, center_y: float, radius: float, segments: int = 48, is_meters: bool = False
     ) -> Geometry:
-        """生成围绕中心点的圆形缓冲区多边形（用于 WebGIS 缓冲区高亮渲染）"""
+        """
+        生成围绕中心点的缓冲区多边形：
+        - 若 is_meters=True 且位于经纬度范围，按当前纬度将米制半径精确换算为经纬度椭圆（真实测地线圆）
+        - 否则按平面坐标单位生成圆
+        """
         pts = []
+        if is_meters and (100.5 <= center_x <= 145.0 and 15.0 <= center_y <= 55.0):
+            d_lat = radius / 111320.0
+            d_lon = radius / (111320.0 * max(0.1, math.cos(math.radians(center_y))))
+        else:
+            d_lon = radius
+            d_lat = radius
         for i in range(segments + 1):
             angle = 2.0 * math.pi * i / segments
-            pts.append((center_x + radius * math.cos(angle), center_y + radius * math.sin(angle)))
+            pts.append((center_x + d_lon * math.cos(angle), center_y + d_lat * math.sin(angle)))
         return Geometry("POLYGON", pts)
+
+    def query_within_distance_auto(
+        self,
+        rows: List[Dict],
+        geom_col: str,
+        center_x: float,
+        center_y: float,
+        radius: float,
+        is_meters: bool = False,
+    ) -> List[Dict]:
+        """支持米制球面距离（Haversine）或平面欧氏距离的缓冲区查询"""
+        use_geo = is_meters and (100.5 <= center_x <= 145.0 and 15.0 <= center_y <= 55.0)
+        matched = []
+        for r in rows:
+            wkt = r.get(geom_col)
+            if not wkt:
+                continue
+            g = Geometry.from_wkt(wkt)
+            cx, cy = g.centroid()
+            if use_geo:
+                dist = self.haversine_m((center_x, center_y), (cx, cy))
+            else:
+                dist = math.hypot(cx - center_x, cy - center_y)
+            if dist <= radius:
+                item = dict(r)
+                item["_distance"] = round(dist, 1 if use_geo else 3)
+                item["_unit"] = "米" if use_geo else "平面单位"
+                matched.append(item)
+        matched.sort(key=lambda x: x["_distance"])
+        return matched
+
+    def compute_density_grid(
+        self,
+        rows: List[Dict],
+        geom_col: str,
+        grid_size: int = 8,
+    ) -> Dict[str, Any]:
+        """
+        ArcGIS Kernel Density / Spatial Grid Heatmap（空间核密度热力网格分析）：
+        将图层范围划分为 grid_size x grid_size 空间网格，采用高斯核平滑统计每个像元的空间密度值
+        """
+        pts = []
+        for r in rows:
+            wkt = r.get(geom_col)
+            if not wkt:
+                continue
+            g = Geometry.from_wkt(wkt)
+            pts.append(g.centroid())
+        if not pts:
+            return {"cells": [], "max_density": 0, "grid_size": grid_size}
+
+        xs = [p[0] for p in pts]
+        ys = [p[1] for p in pts]
+        min_x, max_x = min(xs), max(xs)
+        min_y, max_y = min(ys), max(ys)
+        span_x = max(max_x - min_x, 1e-4)
+        span_y = max(max_y - min_y, 1e-4)
+        # 边缘外扩 8% 避免边界点被裁掉
+        min_x -= span_x * 0.08
+        max_x += span_x * 0.08
+        min_y -= span_y * 0.08
+        max_y += span_y * 0.08
+        dx = (max_x - min_x) / grid_size
+        dy = (max_y - min_y) / grid_size
+        bw = math.hypot(dx, dy) * 1.15
+
+        cells = []
+        max_score = 0.0
+        for r_i in range(grid_size):
+            for c_i in range(grid_size):
+                x0 = min_x + c_i * dx
+                y0 = min_y + r_i * dy
+                x1, y1 = x0 + dx, y0 + dy
+                cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+                exact_cnt = sum(1 for px, py in pts if x0 <= px <= x1 and y0 <= py <= y1)
+                # 高斯核平滑密度得分
+                score = 0.0
+                for px, py in pts:
+                    d = math.hypot(px - cx, py - cy)
+                    if d <= bw * 2.5:
+                        score += math.exp(-0.5 * (d / bw) ** 2)
+                if score > 0.15 or exact_cnt > 0:
+                    max_score = max(max_score, score)
+                    poly = Geometry("POLYGON", [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)])
+                    cells.append(
+                        {
+                            "grid_id": f"R{r_i + 1}C{c_i + 1}",
+                            "count": exact_cnt,
+                            "density_score": round(score, 2),
+                            "center": [round(cx, 5), round(cy, 5)],
+                            "geometry": poly.to_geojson(),
+                        }
+                    )
+
+        cells.sort(key=lambda c: c["density_score"], reverse=True)
+        for c in cells:
+            c["intensity"] = round(c["density_score"] / max(max_score, 1e-6), 3)
+        return {"cells": cells, "max_density": round(max_score, 2), "grid_size": grid_size}
 
     # ===================== 基础空间查询 =====================
     def query_bbox(

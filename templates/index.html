@@ -429,13 +429,15 @@
         <aside class="float-panel toolbox-panel">
           <div class="panel-head">
             <span class="panel-title">空间分析工具箱</span>
-            <span class="panel-caption">8 Tools</span>
+            <span class="panel-caption">10 Tools</span>
           </div>
           <div class="panel-body">
             <div class="field">
               <label>分析算法</label>
               <select id="toolSelect" onchange="onToolChange()">
                 <option value="buffer">缓冲区分析 · Buffer</option>
+                <option value="heatmap">核密度热力图 · Kernel Density</option>
+                <option value="bbox">矩形拉框检索 · Select by Box</option>
                 <option value="nearest">K-最近邻分析 · Near / KNN</option>
                 <option value="convex_hull">最小外接凸包 · Convex Hull</option>
                 <option value="cluster">空间聚类 · K-Means Clustering</option>
@@ -578,13 +580,14 @@
         wrap.innerHTML = '<div class="empty-state">暂无匹配记录</div>';
         return;
       }
-      const cols = opts.columns || Object.keys(rows[0]);
+      const cols = (opts.columns || Object.keys(rows[0])).filter(c => !c.startsWith("_fly"));
       let html = "<table><thead><tr>";
       cols.forEach(c => { html += `<th>${escapeHtml(c)}</th>`; });
       if (opts.allowActions) html += "<th>actions</th>";
       html += "</tr></thead><tbody>";
       rows.forEach((r, idx) => {
-        html += "<tr>";
+        const flyAttr = r._fly ? `style="cursor:pointer;" onclick="flyToCoord(${r._fly[0]}, ${r._fly[1]})" title="点击定位到地图"` : "";
+        html += `<tr ${flyAttr}>`;
         cols.forEach(c => {
           const val = r[c];
           const text = val === null || val === undefined ? "" : String(val);
@@ -646,10 +649,32 @@
           : `LON ${x}  ·  LAT ${y}`;
       });
 
+      let bboxAnchor = null;
       map.on("click", (e) => {
         const x = Number(e.latlng.lng.toFixed(5));
         const y = Number(e.latlng.lat.toFixed(5));
         pickedPoint = { x, y };
+        if (currentTool === "bbox") {
+          const x1 = document.getElementById("toolMinX");
+          const y1 = document.getElementById("toolMinY");
+          const x2 = document.getElementById("toolMaxX");
+          const y2 = document.getElementById("toolMaxY");
+          if (x1 && y1 && x2 && y2) {
+            if (!bboxAnchor) {
+              bboxAnchor = { x, y };
+              x1.value = x; y1.value = y;
+              showToast(`已设置拉框起点 (${x}, ${y})，请再点击对角点`);
+            } else {
+              x1.value = Math.min(bboxAnchor.x, x);
+              y1.value = Math.min(bboxAnchor.y, y);
+              x2.value = Math.max(bboxAnchor.x, x);
+              y2.value = Math.max(bboxAnchor.y, y);
+              bboxAnchor = null;
+              showToast("拉框范围已更新，点击运行分析即可检索");
+            }
+          }
+          return;
+        }
         const xInput = document.getElementById("toolX");
         const yInput = document.getElementById("toolY");
         if (xInput && yInput) {
@@ -658,6 +683,18 @@
           showToast(`已拾取中心坐标 (${x}, ${y})`);
         }
       });
+    }
+
+    let focusMarker = null;
+    function flyToCoord(x, y) {
+      if (!map) return;
+      const isCart = currentLayersData && currentLayersData.coord_mode === "cartesian";
+      map.setView([y, x], isCart ? 3 : Math.max(map.getZoom(), 16), { animate: true });
+      if (focusMarker) map.removeLayer(focusMarker);
+      focusMarker = L.circleMarker([y, x], {
+        radius: 12, color: "#171717", fillColor: "#0070f3", fillOpacity: 0.25, weight: 2.5
+      }).addTo(map);
+      setTimeout(() => { if (focusMarker && map) { map.removeLayer(focusMarker); focusMarker = null; } }, 2200);
     }
 
     function selectBasemap(bm) {
@@ -772,14 +809,37 @@
       const defaultTarget = nonPolyLayers.length ? nonPolyLayers[0].table : sd.table;
 
       if (currentTool === "buffer") {
+        const isMeters = !!sd.is_meters;
         area.innerHTML = `
           <div class="field"><label>目标图层</label><select id="toolTable">${layerOptionsHTML(null, sd.table)}</select></div>
           <div class="field-row">
             <div class="field"><label>中心 X</label><input type="number" step="any" id="toolX" value="${cx}" /></div>
             <div class="field"><label>中心 Y</label><input type="number" step="any" id="toolY" value="${cy}" /></div>
           </div>
-          <div class="field"><label>缓冲半径</label><input type="number" step="any" id="toolR" value="${sd.r}" /></div>
-          <div class="tool-note">点击地图任意位置自动拾取中心点，生成缓冲多边形并高亮命中要素。</div>
+          <div class="field"><label>缓冲半径 ${isMeters ? "(米 m)" : "(平面单位)"}</label><input type="number" step="any" id="toolR" value="${sd.r}" /></div>
+          <div class="tool-note">点击地图任意位置自动拾取中心点，支持真实球面米制距离测算；点击结果行可在地图定位。</div>
+        `;
+      } else if (currentTool === "heatmap") {
+        area.innerHTML = `
+          <div class="field"><label>分析图层</label><select id="toolTable">${layerOptionsHTML(null, sd.table)}</select></div>
+          <div class="field"><label>空间网格分辨率 (N × N)</label><input type="number" id="toolGridSize" value="8" min="4" max="16" /></div>
+          <div class="tool-note">高斯核密度热力网格分析：识别要素高密度热点区域，颜色越深表示密度越高。</div>
+        `;
+      } else if (currentTool === "bbox") {
+        const b = currentLayersData.bounds;
+        const minY = b[0][0], minX = b[0][1], maxY = b[1][0], maxX = b[1][1];
+        const padX = (maxX - minX) * 0.2, padY = (maxY - minY) * 0.2;
+        area.innerHTML = `
+          <div class="field"><label>检索图层</label><select id="toolTable">${layerOptionsHTML(null, sd.table)}</select></div>
+          <div class="field-row">
+            <div class="field"><label>Min X</label><input type="number" step="any" id="toolMinX" value="${(minX + padX).toFixed(4)}" /></div>
+            <div class="field"><label>Min Y</label><input type="number" step="any" id="toolMinY" value="${(minY + padY).toFixed(4)}" /></div>
+          </div>
+          <div class="field-row">
+            <div class="field"><label>Max X</label><input type="number" step="any" id="toolMaxX" value="${(maxX - padX).toFixed(4)}" /></div>
+            <div class="field"><label>Max Y</label><input type="number" step="any" id="toolMaxY" value="${(maxY - padY).toFixed(4)}" /></div>
+          </div>
+          <div class="tool-note">在地图上依次点击两个对角点即可自定义拉框区域，快速检索框内所有空间要素。</div>
         `;
       } else if (currentTool === "nearest") {
         area.innerHTML = `
@@ -852,7 +912,25 @@
 
       if (currentTool === "buffer") {
         url = `/api/${currentSys}/gis/buffer`;
-        payload = { table: document.getElementById("toolTable").value, x: document.getElementById("toolX").value, y: document.getElementById("toolY").value, r: document.getElementById("toolR").value };
+        payload = {
+          table: document.getElementById("toolTable").value,
+          x: document.getElementById("toolX").value,
+          y: document.getElementById("toolY").value,
+          r: document.getElementById("toolR").value,
+          is_meters: !!SYSTEMS[currentSys].spatial_demo.is_meters,
+        };
+      } else if (currentTool === "heatmap") {
+        url = `/api/${currentSys}/gis/heatmap`;
+        payload = { table: document.getElementById("toolTable").value, grid_size: document.getElementById("toolGridSize").value };
+      } else if (currentTool === "bbox") {
+        url = `/api/${currentSys}/gis/bbox`;
+        payload = {
+          table: document.getElementById("toolTable").value,
+          min_x: document.getElementById("toolMinX").value,
+          min_y: document.getElementById("toolMinY").value,
+          max_x: document.getElementById("toolMaxX").value,
+          max_y: document.getElementById("toolMaxY").value,
+        };
       } else if (currentTool === "nearest") {
         url = `/api/${currentSys}/gis/nearest`;
         payload = { table: document.getElementById("toolTable").value, x: document.getElementById("toolX").value, y: document.getElementById("toolY").value, k: document.getElementById("toolK").value };
@@ -884,10 +962,33 @@
         const bufLyr = L.geoJSON(data.buffer_geojson, { style: { color: "#0070f3", weight: 2, dashArray: "5,4", fillColor: "#0070f3", fillOpacity: 0.1 } }).addTo(analysisOverlay);
         L.geoJSON(data.matched_geojson, {
           style: { color: "#0070f3", weight: 3, fillColor: "#0070f3", fillOpacity: 0.25 },
-          pointToLayer: (f, ll) => L.circleMarker(ll, { radius: 7, color: "#fff", fillColor: "#0070f3", fillOpacity: 1, weight: 2 }),
+          pointToLayer: (f, ll) => L.circleMarker(ll, { radius: 6.5, color: "#fff", fillColor: "#0070f3", fillOpacity: 1, weight: 1.8 }),
           onEachFeature: (f, l) => l.bindPopup(propsToPopupHtml("缓冲区命中", f.properties))
         }).addTo(analysisOverlay);
         map.fitBounds(bufLyr.getBounds(), { padding: [56, 56] });
+      } else if (currentTool === "heatmap") {
+        const heatColor = (t) => t > 0.78 ? "#dc2626" : (t > 0.52 ? "#ea580c" : (t > 0.28 ? "#f59e0b" : "#fde047"));
+        const gridLyr = L.geoJSON(data.grid_geojson, {
+          style: (f) => {
+            const t = f.properties.intensity || 0;
+            const c = heatColor(t);
+            return { color: c, weight: 0.8, opacity: 0.45, fillColor: c, fillOpacity: 0.16 + t * 0.52 };
+          },
+          onEachFeature: (f, l) => l.bindPopup(propsToPopupHtml(`热点网格 ${f.properties.grid_id}`, {
+            "落入要素数": f.properties.count,
+            "核密度得分": f.properties.density_score,
+            "相对热度": Math.round(f.properties.intensity * 100) + "%"
+          }))
+        }).addTo(analysisOverlay);
+        if (gridLyr.getBounds().isValid()) map.fitBounds(gridLyr.getBounds(), { padding: [48, 48] });
+      } else if (currentTool === "bbox") {
+        const boxLyr = L.geoJSON(data.box_geojson, { style: { color: "#171717", weight: 2, dashArray: "6,4", fillColor: "#171717", fillOpacity: 0.06 } }).addTo(analysisOverlay);
+        L.geoJSON(data.matched_geojson, {
+          style: { color: "#0070f3", weight: 3, fillColor: "#0070f3", fillOpacity: 0.25 },
+          pointToLayer: (f, ll) => L.circleMarker(ll, { radius: 6.5, color: "#fff", fillColor: "#0070f3", fillOpacity: 1, weight: 1.8 }),
+          onEachFeature: (f, l) => l.bindPopup(propsToPopupHtml("拉框命中要素", f.properties))
+        }).addTo(analysisOverlay);
+        map.fitBounds(boxLyr.getBounds(), { padding: [56, 56] });
       } else if (currentTool === "nearest") {
         const [ox, oy] = data.origin;
         L.circleMarker([oy, ox], { radius: 7.5, color: "#fff", fillColor: "#171717", fillOpacity: 1, weight: 2 }).bindPopup(`中心 (${ox}, ${oy})`).addTo(analysisOverlay);

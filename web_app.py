@@ -19,6 +19,7 @@ from bike_app.init_bike_data import DATA_DIR as BIKE_DIR, init_bike_db, render_b
 from lake_app.init_lake_data import DATA_DIR as LAKE_DIR, init_lake_db, render_lake_map
 from logistics_app.init_logistics_data import DATA_DIR as LOGISTICS_DIR, init_logistics_db, render_combined_map
 from minidb import Database
+from minidb.enrich_data import enrich_system
 from minidb.spatial import Geometry, SpatialEngine
 from minidb.sql_parser import execute_sql
 from park_app.init_park_data import DATA_DIR as PARK_DIR, init_park_db, render_park_map
@@ -39,7 +40,7 @@ SYSTEMS: Dict[str, Dict[str, Any]] = {
         "map_file": "logistics_map.png",
         "default_table": "orders",
         "index_demo": {"table": "orders", "key1": "1003", "key2": "1006"},
-        "spatial_demo": {"table": "orders", "x": 25, "y": 25, "r": 30, "poly_table": "zones", "poly_pk": 1, "poly_label": "城西高新片区内订单"},
+        "spatial_demo": {"table": "orders", "x": 25, "y": 25, "r": 25, "is_meters": False, "poly_table": "zones", "poly_pk": 1, "poly_label": "城西高新片区内订单"},
         "presets": [
             {"id": "join_hash", "label": "订单与网点分布"},
             {"id": "join_nl", "label": "配送员与车辆匹配"},
@@ -57,7 +58,7 @@ SYSTEMS: Dict[str, Dict[str, Any]] = {
         "map_file": "bike_map.png",
         "default_table": "bike",
         "index_demo": {"table": "bike", "key1": "3003", "key2": "3008"},
-        "spatial_demo": {"table": "bike", "x": 114.3600, "y": 30.5280, "r": 0.006, "poly_table": "campus", "poly_pk": 1001, "poly_label": "主校区内所有停车点"},
+        "spatial_demo": {"table": "bike", "x": 114.3620, "y": 30.5270, "r": 500, "is_meters": True, "poly_table": "campus", "poly_pk": 1001, "poly_label": "主校区内所有停车点"},
         "presets": [
             {"id": "join_hash", "label": "单车与停车点分布"},
             {"id": "join_nl", "label": "骑行订单与用户明细"},
@@ -75,7 +76,7 @@ SYSTEMS: Dict[str, Dict[str, Any]] = {
         "map_file": "lake_map.png",
         "default_table": "Lake",
         "index_demo": {"table": "WaterRecord", "key1": "WR0010", "key2": "WR0018"},
-        "spatial_demo": {"table": "Station", "x": 120.200, "y": 31.200, "r": 3.0, "poly_table": "Lake", "poly_pk": "L005", "poly_label": "鄱阳湖水域内监测站"},
+        "spatial_demo": {"table": "Station", "x": 116.280, "y": 29.150, "r": 120000, "is_meters": True, "poly_table": "Lake", "poly_pk": "L005", "poly_label": "鄱阳湖水域内监测站"},
         "presets": [
             {"id": "join_hash", "label": "监测站与湖泊分布"},
             {"id": "join_nl", "label": "监测报告与任务明细"},
@@ -93,7 +94,7 @@ SYSTEMS: Dict[str, Dict[str, Any]] = {
         "map_file": "park_map.png",
         "default_table": "green_plot",
         "index_demo": {"table": "green_plot", "key1": "G02", "key2": "G06"},
-        "spatial_demo": {"table": "green_plot", "x": 114.3035, "y": 30.5065, "r": 0.010, "poly_table": "bbox", "poly_pk": "", "poly_label": "洪山公园范围拉框查绿地"},
+        "spatial_demo": {"table": "green_plot", "x": 114.3065, "y": 30.5065, "r": 600, "is_meters": True, "poly_table": "bbox", "poly_pk": "", "poly_label": "洪山公园范围拉框查绿地"},
         "presets": [
             {"id": "join_hash", "label": "绿地与所属公园"},
             {"id": "join_nl", "label": "养护记录与负责人"},
@@ -111,7 +112,7 @@ SYSTEMS: Dict[str, Dict[str, Any]] = {
         "map_file": "scenic_map.png",
         "default_table": "Spot",
         "index_demo": {"table": "Spot", "key1": "S002", "key2": "S006"},
-        "spatial_demo": {"table": "Spot", "x": 120.1100, "y": 30.2500, "r": 0.015, "poly_table": "ScenicArea", "poly_pk": "A01", "poly_label": "青云山景区内景点"},
+        "spatial_demo": {"table": "Spot", "x": 120.1150, "y": 30.2500, "r": 1200, "is_meters": True, "poly_table": "ScenicArea", "poly_pk": "A01", "poly_label": "青云山景区内景点"},
         "presets": [
             {"id": "join_hash", "label": "景点与所属景区"},
             {"id": "join_nl", "label": "景区与管理员信息"},
@@ -353,9 +354,11 @@ def api_update(sys_key: str, table_name: str):
 def api_reset(sys_key: str):
     cfg = SYSTEMS[sys_key]
     db = cfg["init_fn"](reset=True)
+    if sys_key == "bike":
+        enrich_system(sys_key, db)
     DB_CACHE[sys_key] = db
     cfg["map_fn"](db, os.path.join(cfg["data_dir"], cfg["map_file"]))
-    return jsonify({"ok": True, "message": "演示数据与索引缓存已重置"})
+    return jsonify({"ok": True, "message": "演示数据与索引已重置"})
 
 
 @app.route("/api/<sys_key>/index_query", methods=["POST"])
@@ -583,38 +586,133 @@ def api_layers(sys_key: str):
 
 @app.route("/api/<sys_key>/gis/buffer", methods=["POST"])
 def api_gis_buffer(sys_key: str):
-    """ArcGIS Buffer：生成缓冲区多边形并检索落入缓冲区内的目标要素"""
+    """ArcGIS Buffer：支持米制测地线缓冲区（经纬度自动换算）与平面缓冲区"""
     db = get_db(sys_key)
     body = request.get_json(force=True) or {}
     tname = body["table"]
     x = float(body["x"])
     y = float(body["y"])
     r = float(body["r"])
+    is_meters = bool(body.get("is_meters", SYSTEMS[sys_key]["spatial_demo"].get("is_meters", False)))
 
     t0 = time.perf_counter()
-    rows = db.spatial_within_distance(tname, x, y, r)
-    buf_geom = SpatialEngine.generate_buffer_polygon(x, y, r)
+    rows = db.spatial_within_distance(tname, x, y, r, is_meters=is_meters)
+    buf_geom = SpatialEngine.generate_buffer_polygon(x, y, r, is_meters=is_meters)
     st = db.tables[tname]
     matched_features = []
+    clean_rows = []
     for row in rows:
         wkt = row.get(st.geom_col)
+        item = {k: v for k, v in row.items() if k != st.geom_col}
         if wkt:
             g = Geometry.from_wkt(wkt)
+            cx, cy = g.centroid()
+            item["_fly"] = [round(cx, 6), round(cy, 6)]
             matched_features.append(
                 {
                     "type": "Feature",
                     "geometry": g.to_geojson(),
-                    "properties": {k: v for k, v in row.items() if k != st.geom_col},
+                    "properties": {k: v for k, v in item.items() if k != "_fly"},
                 }
             )
+        clean_rows.append(item)
+    cost_ms = round((time.perf_counter() - t0) * 1000, 3)
+    unit_s = f"{r}m" if is_meters else str(r)
+    return jsonify(
+        {
+            "algo": f"SELECT * FROM {tname} WHERE ST_DWithin(geom::geography, ST_MakePoint({x}, {y}), {unit_s});",
+            "buffer_geojson": {"type": "Feature", "geometry": buf_geom.to_geojson(), "properties": {"radius": unit_s}},
+            "matched_geojson": {"type": "FeatureCollection", "features": matched_features},
+            "rows": clean_rows,
+            "count": len(clean_rows),
+            "cost_ms": cost_ms,
+        }
+    )
+
+
+@app.route("/api/<sys_key>/gis/heatmap", methods=["POST"])
+def api_gis_heatmap(sys_key: str):
+    """ArcGIS Kernel Density：空间核密度热力网格分析"""
+    db = get_db(sys_key)
+    body = request.get_json(force=True) or {}
+    tname = body["table"]
+    grid_size = max(4, min(16, int(body.get("grid_size", 8))))
+
+    t0 = time.perf_counter()
+    res = db.spatial_density_grid(tname, grid_size=grid_size)
+    features = []
+    rows = []
+    for c in res["cells"]:
+        features.append(
+            {
+                "type": "Feature",
+                "geometry": c["geometry"],
+                "properties": {
+                    "grid_id": c["grid_id"],
+                    "count": c["count"],
+                    "density_score": c["density_score"],
+                    "intensity": c["intensity"],
+                },
+            }
+        )
+        rows.append(
+            {
+                "网格编号": c["grid_id"],
+                "落入要素数": c["count"],
+                "核密度得分": c["density_score"],
+                "相对热度": f"{round(c['intensity'] * 100, 1)}%",
+                "_fly": c["center"],
+            }
+        )
     cost_ms = round((time.perf_counter() - t0) * 1000, 3)
     return jsonify(
         {
-            "algo": f"SELECT * FROM {tname} WHERE ST_DWithin(geom, ST_MakePoint({x}, {y}), {r});",
-            "buffer_geojson": {"type": "Feature", "geometry": buf_geom.to_geojson(), "properties": {"radius": r}},
-            "matched_geojson": {"type": "FeatureCollection", "features": matched_features},
-            "rows": [{k: v for k, v in row.items() if k != st.geom_col} for row in rows],
+            "algo": f"SELECT grid_id, COUNT(*), ST_KernelDensity(geom, {grid_size}) FROM {tname} GROUP BY grid_id;",
+            "grid_geojson": {"type": "FeatureCollection", "features": features},
+            "rows": rows,
             "count": len(rows),
+            "max_density": res["max_density"],
+            "cost_ms": cost_ms,
+        }
+    )
+
+
+@app.route("/api/<sys_key>/gis/bbox", methods=["POST"])
+def api_gis_bbox(sys_key: str):
+    """ArcGIS Select by Rectangle：拉框空间范围检索（MBR 粗过滤）"""
+    db = get_db(sys_key)
+    body = request.get_json(force=True) or {}
+    tname = body["table"]
+    min_x, min_y = float(body["min_x"]), float(body["min_y"])
+    max_x, max_y = float(body["max_x"]), float(body["max_y"])
+    if min_x > max_x:
+        min_x, max_x = max_x, min_x
+    if min_y > max_y:
+        min_y, max_y = max_y, min_y
+
+    t0 = time.perf_counter()
+    rows = db.spatial_bbox(tname, min_x, min_y, max_x, max_y)
+    st = db.tables[tname]
+    box_geom = Geometry("POLYGON", [(min_x, min_y), (max_x, min_y), (max_x, max_y), (min_x, max_y), (min_x, min_y)])
+    matched_features = []
+    clean_rows = []
+    for row in rows:
+        wkt = row.get(st.geom_col)
+        item = {k: v for k, v in row.items() if k != st.geom_col}
+        if wkt:
+            g = Geometry.from_wkt(wkt)
+            cx, cy = g.centroid()
+            item["_fly"] = [round(cx, 6), round(cy, 6)]
+            matched_features.append({"type": "Feature", "geometry": g.to_geojson(), "properties": {k: v for k, v in item.items() if k != "_fly"}})
+        clean_rows.append(item)
+    cost_ms = round((time.perf_counter() - t0) * 1000, 3)
+    return jsonify(
+        {
+            "algo": f"SELECT * FROM {tname} WHERE geom && ST_MakeEnvelope({min_x:.4f}, {min_y:.4f}, {max_x:.4f}, {max_y:.4f});",
+            "box_geojson": {"type": "Feature", "geometry": box_geom.to_geojson(), "properties": {}},
+            "matched_geojson": {"type": "FeatureCollection", "features": matched_features},
+            "rows": clean_rows,
+            "count": len(clean_rows),
             "cost_ms": cost_ms,
         }
     )
