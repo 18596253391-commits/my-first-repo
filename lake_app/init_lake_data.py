@@ -1,21 +1,19 @@
 """
-init_lake_data.py —— 湖泊水环境监测信息管理系统（小组共用 MiniDB 引擎 · 数据扩充版）
+init_lake_data.py —— 武汉市水网水环境监测空间数据库（小组 MiniDB 引擎）
 
-在原 10 张表、原随机种子(20261220)生成数据的基础上扩充：
-- 湖泊由 5 个增加到 20 个（新增 15 个真实湖泊，面积/坐标/水深/蓄水量为公开资料约数）；
-- 监测站由 20 个增加到 80 个（每湖 4 个）；
-- 工作人员 15→30，监测设备 20→35，监测任务 10→70，报告 10→70；
-- 三张 M:N 关联表与水质记录同步扩充，水质记录 240→2640 条；
-- 仅新增记录与字段，不新增数据表。
+研究范围：武汉市域及紧邻的梁子湖、涨渡湖等水域（约 113.8–115.0°E、30.1–31.3°N）。
+空间实体包括：
+- 面：Lake 湖泊、Wetland 湿地、Reservoir 水库、Watershed 汇水片区；
+- 线：RiverSegment 河流/渠道、MonitoringRoute 监测巡查路线；
+- 点：Station 监测站、WaterFacility 取水口/排污口。
 
-字段扩充（在原表结构上追加，均为可空/有默认值的纯新增列，不影响旧代码读取）：
-- Lake：平均水深、最大水深、蓄水量(亿m³)、水质类别
-- Station：海拔、断面类型、监测频次
-- Task：采样方式、监测指标数
-- WaterRecord：采样时间、数据来源、采样深度（补回原 LakeWaterDB 已有字段）
-- Report：监测结论、综合水质类别、达标率(%)（补回原 LakeWaterDB 的 Conclusion）
-- Staff：职称；Equipment：最近校准日期
-- Staff_Task：工作内容；Equipment_Task：使用时长(小时)；Station_Task：样品数量
+业务表保留原结构并包含前期追加字段：
+Lake(平均/最大水深、蓄水量、水质类别)、Station(海拔、断面类型、监测频次)、
+Task(采样方式、指标数)、WaterRecord(采样时间、数据来源、采样深度)、
+Report(结论、综合水质类别、达标率)、Staff(职称)、Equipment(最近校准日期)、
+三张 M:N 关联表的工作内容/使用时长/样品数量。
+
+坐标、面积、水深、蓄水量等均为公开资料约数或示意值，不代表真实岸线与精确边界。
 
 运行：
     python lake_app/init_lake_data.py        # 重建 lake_data（reset=True）
@@ -37,19 +35,11 @@ from minidb import Database
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "lake_data")
 
 
+# =========================================================
+# 几何工具
+# =========================================================
 def _make_point_wkt(lon: float, lat: float) -> str:
     return f"POINT({lon:.6f} {lat:.6f})"
-
-
-def _make_polygon_wkt(lon: float, lat: float, d: float = 0.12) -> str:
-    pts = [
-        (lon - d, lat - d),
-        (lon + d, lat - d),
-        (lon + d, lat + d),
-        (lon - d, lat + d),
-        (lon - d, lat - d),
-    ]
-    return _make_polygon_from_points(pts)
 
 
 def _make_line_wkt(points) -> str:
@@ -64,137 +54,246 @@ def _make_polygon_from_points(points) -> str:
     return f"POLYGON(({coord_str}))"
 
 
+def _irregular_polygon(lon: float, lat: float, rx: float, ry: float,
+                       seed: int = 0, n: int = 10, jitter: float = 0.16) -> str:
+    """生成确定性的不规则示意面（不是真实岸线）。"""
+    rng = random.Random(9000 + seed)
+    pts = []
+    for k in range(n):
+        ang = 2 * math.pi * k / n
+        f = 1.0 + rng.uniform(-jitter, jitter)
+        pts.append((lon + math.cos(ang) * rx * f,
+                    lat + math.sin(ang) * ry * f))
+    return _make_polygon_from_points(pts)
+
+
+def _lake_half_side(area_km2: float) -> tuple[float, float]:
+    """由面积估算示意椭圆的经向/纬向半径（度），并设置最小显示尺度。"""
+    radius_km = math.sqrt(max(area_km2, 0.1) / math.pi)
+    base = max(radius_km / 111.0 * 0.9, 0.006)
+    return base * 1.25, base * 0.82
+
+
 def _approx_length_km(points) -> float:
-    """由经纬度折线估算长度（公里，仅用于演示）。"""
     total = 0.0
     for (x1, y1), (x2, y2) in zip(points, points[1:]):
-        total += math.hypot((x2 - x1) * 111.0 * math.cos(math.radians((y1 + y2) / 2)),
-                            (y2 - y1) * 111.0)
+        total += math.hypot(
+            (x2 - x1) * 111.0 * math.cos(math.radians((y1 + y2) / 2)),
+            (y2 - y1) * 111.0,
+        )
     return round(total, 1)
 
 
 # =========================================================
-# 湖泊基础数据
-# 前 5 个为原有湖泊（坐标、面积保持不变）；
-# 后 15 个为新增真实湖泊，水深/蓄水量/水质类别为公开资料约数，仅用于教学演示。
+# 湖泊种子数据
+# (ID, 名称, 省份, 经度, 纬度, 面积km2, 类型, 平均水深, 最大水深,
+#  蓄水量亿m3, 水质类别, 海拔m)
 # =========================================================
 LAKE_SEED = [
-    # id, 名称, 省份, 经度, 纬度, 面积km2, 类型, 平均水深m, 最大水深m, 蓄水量亿m3, 水质类别, 湖面海拔m
-    ("L001", "呼伦湖", "内蒙古自治区", 117.400, 48.900, 2339.0, "淡水湖", 5.7, 8.0, 138.5, "Ⅳ类", 545.0),
-    ("L002", "太湖", "江苏省", 120.200, 31.200, 2427.0, "淡水湖", 1.9, 3.0, 44.2, "Ⅳ类", 3.0),
-    ("L003", "巢湖", "安徽省", 117.500, 31.600, 760.0, "淡水湖", 2.7, 5.0, 20.7, "Ⅳ类", 12.0),
-    ("L004", "洞庭湖", "湖南省", 112.800, 29.300, 2625.0, "淡水湖", 6.4, 12.0, 167.0, "Ⅳ类", 33.0),
-    ("L005", "鄱阳湖", "江西省", 116.200, 29.100, 3283.0, "淡水湖", 8.4, 25.1, 276.0, "Ⅳ类", 14.0),
-
-    ("L006", "洪泽湖", "江苏省", 118.700, 33.300, 2069.0, "淡水湖", 1.5, 5.0, 31.27, "Ⅳ类", 12.5),
-    ("L007", "南四湖", "山东省", 116.600, 34.600, 1266.0, "淡水湖", 2.0, 3.0, 14.58, "Ⅲ类", 33.0),
-    ("L008", "洱海", "云南省", 100.180, 25.780, 252.0, "淡水湖", 10.5, 20.7, 28.8, "Ⅲ类", 1972.0),
-    ("L009", "博斯腾湖", "新疆维吾尔自治区", 87.050, 42.020, 1064.0, "淡水湖", 7.0, 16.0, 73.03, "Ⅳ类", 1047.0),
-    ("L010", "兴凯湖", "黑龙江省", 132.400, 45.300, 4380.0, "淡水湖", 4.5, 10.6, 175.0, "Ⅲ类", 68.0),
-    ("L011", "千岛湖", "浙江省", 118.950, 29.600, 580.0, "淡水湖", 30.4, 108.0, 178.4, "Ⅰ类", 108.0),
-    ("L012", "青海湖", "青海省", 100.150, 36.900, 4543.0, "咸水湖", 21.0, 32.8, 1050.0, "Ⅲ类", 3196.0),
-    ("L013", "抚仙湖", "云南省", 102.900, 24.500, 212.0, "淡水湖", 95.0, 158.9, 189.0, "Ⅰ类", 1720.0),
-    ("L014", "滇池", "云南省", 102.700, 24.800, 309.0, "淡水湖", 2.9, 8.0, 15.6, "Ⅳ类", 1887.0),
-    ("L015", "洪湖", "湖北省", 113.450, 29.900, 348.0, "淡水湖", 1.35, 2.3, 7.5, "Ⅳ类", 25.0),
-    ("L016", "梁子湖", "湖北省", 114.600, 30.250, 271.0, "淡水湖", 2.5, 5.0, 6.5, "Ⅲ类", 20.0),
-    ("L017", "鄂陵湖", "青海省", 97.720, 34.920, 628.0, "淡水湖", 17.6, 30.7, 107.6, "Ⅰ类", 4268.0),
-    ("L018", "扎陵湖", "青海省", 97.220, 34.920, 526.0, "淡水湖", 8.9, 13.1, 46.7, "Ⅰ类", 4294.0),
-    ("L019", "泸沽湖", "云南省/四川省", 100.780, 27.700, 50.1, "淡水湖", 40.3, 93.5, 22.5, "Ⅰ类", 2690.0),
-    ("L020", "阳澄湖", "江苏省", 120.720, 31.420, 120.0, "淡水湖", 1.7, 4.5, 3.4, "Ⅳ类", 3.0),
+    ("L001", "东湖", "湖北省武汉市", 114.385, 30.555, 33.90, "城市淡水湖", 2.5, 4.7, 0.85, "Ⅳ类", 21.0),
+    ("L002", "汤逊湖", "湖北省武汉市", 114.375, 30.425, 47.60, "城市淡水湖", 2.1, 4.2, 1.00, "Ⅴ类", 20.0),
+    ("L003", "后官湖", "湖北省武汉市", 114.085, 30.475, 37.50, "城市淡水湖", 2.8, 5.5, 1.05, "Ⅲ类", 22.0),
+    ("L004", "鲁湖", "湖北省武汉市", 114.175, 30.225, 28.70, "淡水湖", 2.4, 4.8, 0.69, "Ⅳ类", 21.0),
+    ("L005", "梁子湖", "湖北省武汉市/鄂州市", 114.555, 30.255, 271.00, "淡水湖", 3.1, 6.2, 8.40, "Ⅲ类", 20.0),
+    ("L006", "南湖", "湖北省武汉市", 114.355, 30.485, 7.67, "城市淡水湖", 1.8, 3.6, 0.14, "Ⅳ类", 20.0),
+    ("L007", "黄家湖", "湖北省武汉市", 114.285, 30.405, 8.50, "城市淡水湖", 2.0, 4.0, 0.17, "Ⅳ类", 20.0),
+    ("L008", "青菱湖", "湖北省武汉市", 114.275, 30.435, 4.20, "城市淡水湖", 1.7, 3.2, 0.07, "Ⅳ类", 20.0),
+    ("L009", "南太子湖", "湖北省武汉市", 114.275, 30.495, 6.80, "城市淡水湖", 1.9, 3.8, 0.13, "Ⅳ类", 20.0),
+    ("L010", "严西湖", "湖北省武汉市", 114.525, 30.555, 11.80, "城市淡水湖", 2.2, 4.5, 0.26, "Ⅲ类", 21.0),
+    ("L011", "野芷湖", "湖北省武汉市", 114.345, 30.475, 2.10, "城市淡水湖", 1.5, 3.0, 0.03, "Ⅴ类", 20.0),
+    ("L012", "三角湖", "湖北省武汉市", 114.235, 30.505, 2.50, "城市淡水湖", 1.6, 3.2, 0.04, "Ⅳ类", 20.0),
+    ("L013", "墨水湖", "湖北省武汉市", 114.255, 30.555, 3.40, "城市淡水湖", 1.8, 3.5, 0.06, "Ⅳ类", 20.0),
+    ("L014", "沙湖", "湖北省武汉市", 114.335, 30.585, 3.20, "城市淡水湖", 1.7, 3.4, 0.05, "Ⅳ类", 20.0),
+    ("L015", "严东湖", "湖北省武汉市", 114.585, 30.525, 10.20, "淡水湖", 2.6, 5.0, 0.27, "Ⅲ类", 21.0),
+    ("L016", "武湖", "湖北省武汉市", 114.455, 30.725, 21.20, "淡水湖", 2.3, 4.6, 0.49, "Ⅳ类", 22.0),
+    ("L017", "涨渡湖", "湖北省武汉市", 114.725, 30.625, 6.80, "淡水湖", 1.8, 3.6, 0.12, "Ⅳ类", 22.0),
+    ("L018", "小奓湖", "湖北省武汉市", 113.985, 30.475, 8.20, "淡水湖", 2.5, 5.2, 0.21, "Ⅲ类", 23.0),
+    ("L019", "官莲湖", "湖北省武汉市", 114.085, 30.385, 4.00, "淡水湖", 2.2, 4.4, 0.09, "Ⅲ类", 22.0),
+    ("L020", "沉湖", "湖北省武汉市/孝感市", 113.935, 30.435, 12.50, "淡水湖", 2.0, 4.0, 0.25, "Ⅳ类", 23.0),
+    ("L021", "西湖", "湖北省武汉市", 113.975, 30.585, 3.10, "淡水湖", 1.8, 3.5, 0.06, "Ⅳ类", 24.0),
+    ("L022", "柴泊湖", "湖北省武汉市", 114.565, 30.835, 3.00, "城市淡水湖", 1.9, 3.8, 0.06, "Ⅳ类", 25.0),
+    ("L023", "北太子湖", "湖北省武汉市", 114.265, 30.515, 1.50, "城市淡水湖", 1.5, 3.0, 0.02, "Ⅴ类", 20.0),
+    ("L024", "龙阳湖", "湖北省武汉市", 114.225, 30.555, 1.50, "城市淡水湖", 1.4, 2.8, 0.02, "Ⅴ类", 20.0),
+    ("L025", "金银湖", "湖北省武汉市", 114.185, 30.625, 1.40, "城市淡水湖", 1.6, 3.2, 0.02, "Ⅳ类", 21.0),
+    ("L026", "北湖", "湖北省武汉市", 114.485, 30.655, 1.60, "城市淡水湖", 1.7, 3.3, 0.03, "Ⅳ类", 22.0),
+    ("L027", "塔子湖", "湖北省武汉市", 114.285, 30.645, 0.30, "城市淡水湖", 1.2, 2.4, 0.004, "Ⅴ类", 21.0),
+    ("L028", "菱角湖", "湖北省武汉市", 114.285, 30.605, 0.12, "城市淡水湖", 1.1, 2.0, 0.001, "Ⅳ类", 21.0),
+    ("L029", "紫阳湖", "湖北省武汉市", 114.315, 30.545, 0.15, "城市淡水湖", 1.2, 2.2, 0.002, "Ⅳ类", 21.0),
+    ("L030", "月湖", "湖北省武汉市", 114.285, 30.575, 0.70, "城市淡水湖", 1.4, 2.8, 0.01, "Ⅳ类", 20.0),
 ]
 
+# 每湖监测站数量：10 个重点湖 6 站，12 个中型湖 4 站，8 个小型湖 3 站，共 132 站
+STATION_NUM = {
+    "L001": 6, "L002": 6, "L003": 6, "L004": 6, "L005": 6,
+    "L006": 6, "L007": 6, "L008": 6, "L009": 6, "L010": 6,
+    "L011": 4, "L012": 4, "L013": 4, "L014": 4, "L015": 4,
+    "L016": 4, "L017": 4, "L018": 4, "L019": 4, "L020": 4,
+    "L021": 4, "L022": 4,
+    "L023": 3, "L024": 3, "L025": 3, "L026": 3,
+    "L027": 3, "L028": 3, "L029": 3, "L030": 3,
+}
+
 STATION_TYPES = ["常规监测站", "自动监测站", "人工采样站", "综合监测站"]
-SECTION_TYPES = ["对照断面", "控制断面", "削减断面", "控制断面"]
+SECTION_TYPES = ["对照断面", "控制断面", "削减断面", "入湖口断面", "出湖口断面"]
 MONITOR_FREQUENCY = {
     "常规监测站": "每月1次",
     "自动监测站": "实时连续监测",
     "人工采样站": "每季度1次",
     "综合监测站": "每月1次",
 }
-# 原有 5 个湖泊的站点相对偏移（保持原数据不变）
-OLD_STATION_OFFSETS = [(-0.07, 0.05), (0.06, 0.04), (-0.04, -0.06), (0.08, -0.03)]
-# 新增湖泊按湖体大小缩放的站点偏移（比例 × 多边形半边长）
-NEW_STATION_FRACTIONS = [(-0.55, -0.30), (0.45, 0.28), (-0.28, 0.42), (0.50, -0.38)]
 
+# 湿地：(名称, 关联湖ID或None, 类型, 面积km2, 保护级别, 经度, 纬度, 说明)
+WETLAND_SEED = [
+    ("沉湖湿地", "L020", "湖泊湿地", 11.5, "国家级湿地自然保护区", 113.940, 30.430, "江汉平原典型淡水湖泊湿地"),
+    ("涨渡湖湿地", "L017", "湖泊湿地", 23.8, "省级湿地自然保护区", 114.720, 30.620, "长江中游重要候鸟栖息湿地"),
+    ("东湖湿地", "L001", "城市湖泊湿地", 10.2, "国家湿地公园", 114.395, 30.540, "东湖国家湿地公园核心区"),
+    ("后官湖湿地", "L003", "城市湖泊湿地", 30.5, "国家湿地公园", 114.080, 30.470, "蔡甸区滨水湿地与生态缓冲带"),
+    ("金银湖湿地", "L025", "城市湖泊湿地", 11.5, "国家城市湿地公园", 114.180, 30.620, "城市内河与湖泊复合湿地"),
+    ("藏龙岛湿地", "L002", "湖泊湿地", 3.2, "国家湿地公园", 114.405, 30.415, "汤逊湖沿岸湿地与水生植物区"),
+    ("杜公湖湿地", "L021", "湖泊湿地", 2.8, "国家湿地公园", 113.990, 30.620, "东西湖区小型湖泊湿地"),
+    ("安山湿地", "L004", "沼泽湿地", 12.0, "国家湿地公园", 114.105, 30.255, "鲁湖周边沼泽与浅滩湿地"),
+    ("梁子湖湿地", "L005", "湖泊湿地", 180.0, "省级湿地自然保护区", 114.555, 30.255, "梁子湖沿岸湿地与生物多样性保护区"),
+    ("武湖湿地", "L016", "湖泊湿地", 15.6, "省级湿地保护区", 114.450, 30.720, "长江北岸通江湖泊湿地"),
+    ("天兴洲湿地", None, "江心洲湿地", 26.0, "市级湿地保护小区", 114.360, 30.660, "长江江心洲滩涂与季节性淹没湿地"),
+    ("墨水湖湿地", "L013", "城市湖泊湿地", 2.1, "城市湿地", 114.250, 30.550, "城市湖泊滨岸带湿地"),
+    ("青菱湖湿地", "L008", "湖泊湿地", 3.6, "城市湿地", 114.280, 30.430, "青菱湖湖滨带与河口湿地"),
+    ("黄家湖湿地", "L007", "城市湖泊湿地", 5.4, "城市湿地", 114.285, 30.405, "黄家湖沿岸生态修复湿地"),
+]
 
-def _lake_polygon_half_side(area_km2: float) -> float:
-    """由湖泊面积估算近似半径（度），作为简化面边界半边长。"""
-    radius_km = math.sqrt(area_km2 / math.pi)
-    return max(0.02, radius_km / 111.0 * 0.85)
+# 水库：(名称, 所在区, 面积km2, 库容亿m3, 经度, 纬度, 说明)
+RESERVOIR_SEED = [
+    ("夏家寺水库（木兰湖）", "黄陂区", 16.0, 1.20, 114.550, 31.130, "黄陂北部大型水库，兼具供水与生态功能"),
+    ("院基寺水库", "黄陂区", 3.2, 0.22, 114.430, 31.180, "黄陂北部山丘区中型水库"),
+    ("梅店水库", "黄陂区", 4.6, 0.31, 114.330, 31.220, "滠水支流上的中型水库"),
+    ("泥河水库", "黄陂区", 2.0, 0.14, 114.430, 31.080, "灌溉与防洪综合利用水库"),
+    ("道观河水库", "新洲区", 4.5, 0.30, 114.860, 30.880, "新洲区东部重要水源地"),
+    ("少潭河水库", "新洲区", 1.5, 0.10, 114.780, 30.820, "小型灌溉水库"),
+    ("杨桥水库", "江夏区", 1.8, 0.12, 114.250, 30.205, "江夏南部山丘区水库"),
+    ("官山水库", "蔡甸区", 2.2, 0.15, 113.950, 30.480, "蔡甸西部灌溉水库"),
+]
 
+# 取水口/排口：(名称, 类型, 关联湖ID或None, 经度, 纬度, 说明)
+FACILITY_SEED = [
+    ("汉口长江饮用水取水口", "饮用水取水口", None, 114.290, 30.590, "长江汉口段城市集中式饮用水源地"),
+    ("武昌长江饮用水取水口", "饮用水取水口", None, 114.365, 30.575, "长江武昌段饮用水取水设施"),
+    ("汉阳汉江饮用水取水口", "饮用水取水口", None, 114.245, 30.575, "汉江汉阳段取水口"),
+    ("东湖饮用水取水口", "饮用水取水口", "L001", 114.395, 30.555, "东湖周边供水取水设施"),
+    ("汤逊湖取水口", "饮用水取水口", "L002", 114.385, 30.425, "汤逊湖周边取水口"),
+    ("后官湖取水口", "饮用水取水口", "L003", 114.090, 30.475, "后官湖水源取水设施"),
+    ("梁子湖取水口", "饮用水取水口", "L005", 114.555, 30.255, "梁子湖沿岸取水口"),
+    ("龙王嘴污水处理厂排口", "污水处理厂排口", "L001", 114.365, 30.520, "东湖流域污水处理厂尾水排放口"),
+    ("三金潭污水处理厂排口", "污水处理厂排口", None, 114.225, 30.620, "府河沿岸城市污水处理厂排口"),
+    ("黄家湖污水处理厂排口", "污水处理厂排口", "L007", 114.295, 30.400, "黄家湖流域尾水排放口"),
+    ("青菱湖入河排污口", "入河排污口", "L008", 114.280, 30.445, "青菱湖周边雨水与达标尾水排口"),
+    ("南湖入湖排污口", "入河排污口", "L006", 114.350, 30.475, "南湖流域截污后的溢流与尾水排口"),
+    ("墨水湖排口", "入河排污口", "L013", 114.260, 30.550, "墨水湖周边合流制溢流排口"),
+    ("汤逊湖排口", "入河排污口", "L002", 114.390, 30.415, "汤逊湖沿岸雨水排口"),
+    ("涨渡湖入湖排口", "入河排污口", "L017", 114.720, 30.610, "涨渡湖周边农田退水与雨水排口"),
+    ("沉湖入湖排口", "入河排污口", "L020", 113.950, 30.430, "沉湖周边农业面源汇入口"),
+]
 
-# 各湖对应的流域面积（km²，公开资料约数；流域边界为示意多边形，非真实分水岭）
-WATERSHED_AREA_KM2 = {
-    "L001": 71400.0, "L002": 36900.0, "L003": 13486.0, "L004": 262800.0,
-    "L005": 162225.0, "L006": 158000.0, "L007": 31700.0, "L008": 2565.0,
-    "L009": 44000.0, "L010": 36400.0, "L011": 10442.0, "L012": 29661.0,
-    "L013": 1084.0, "L014": 2920.0, "L015": 11547.0, "L016": 20826.0,
-    "L017": 15000.0, "L018": 9000.0, "L019": 1714.0, "L020": 1600.0,
-}
-
-# 流域示意多边形的 8 个顶点径向抖动系数（确定性，避免随机改变原有数据序列）
-_WS_JITTER = [1.00, 0.82, 1.14, 0.90, 1.08, 0.84, 1.16, 0.95]
-
-# 主要入湖/出湖河流及河段（坐标为沿河道的近似折线，长度为估算值）
-# (名称, 河流等级, 关联湖泊, 估算长度km, 折线点[(lon,lat),...], 说明)
+# 河流/渠道：(名称, 等级, 关联湖ID或None, 长度km, 折线点, 说明)
 RIVER_SEED = [
-    ("赣江下游河段", "一级支流", "L005", 152.0,
-     [(115.89, 28.68), (116.02, 28.95), (116.14, 29.22), (116.23, 29.68)],
-     "经南昌至湖口注入鄱阳湖"),
-    ("修水尾闾河段", "一级支流", "L005", 86.0,
-     [(115.42, 29.12), (115.72, 29.20), (116.02, 29.22)],
-     "在吴城附近汇入鄱阳湖"),
-    ("湘江下游河段", "一级支流", "L004", 398.0,
-     [(112.61, 26.90), (112.90, 27.55), (112.98, 28.20), (113.05, 28.80), (113.13, 29.37)],
-     "经长沙至城陵矶注入洞庭湖"),
-    ("沅江尾闾河段", "一级支流", "L004", 120.0,
-     [(111.69, 29.05), (112.15, 29.12), (112.55, 29.08), (112.85, 29.02)],
-     "在常德以下汇入洞庭湖"),
-    ("裕溪河", "一级支流", "L003", 60.0,
-     [(117.87, 31.45), (118.12, 31.38), (118.30, 31.32), (118.38, 31.30)],
-     "巢湖经裕溪河汇入长江"),
-    ("南淝河", "二级支流", "L003", 45.0,
-     [(117.27, 31.86), (117.38, 31.72), (117.50, 31.60), (117.55, 31.52)],
-     "合肥城区主要入巢湖河道"),
-    ("淮河入湖水道", "干流河段", "L006", 70.0,
-     [(118.45, 33.05), (118.62, 33.18), (118.78, 33.28), (118.95, 33.34)],
-     "淮河中游经盱眙入洪泽湖"),
-    ("苏北灌溉总渠", "人工河道", "L006", 168.0,
-     [(118.92, 33.46), (119.45, 33.58), (119.95, 33.72), (120.30, 33.82)],
-     "洪泽湖向东的灌溉与排洪通道"),
-    ("西洱河", "一级支流", "L008", 23.0,
-     [(100.22, 25.62), (100.27, 25.53), (100.33, 25.46), (100.36, 25.41)],
-     "洱海出口河流，最终汇入澜沧江"),
-    ("盘龙江", "一级支流", "L014", 28.0,
-     [(102.72, 25.08), (102.71, 24.98), (102.70, 24.88), (102.70, 24.80)],
-     "昆明主城区入滇池河道"),
-    ("新安江下游河段", "一级支流", "L011", 96.0,
-     [(118.33, 29.71), (118.55, 29.66), (118.78, 29.61), (118.95, 29.58)],
-     "新安江汇入千岛湖（新安江水库）"),
-    ("布哈河", "一级支流", "L012", 92.0,
-     [(99.18, 37.32), (99.42, 37.18), (99.62, 37.05), (99.74, 36.97)],
-     "青海湖西岸主要入湖河流"),
-    ("乌尔逊河", "一级支流", "L001", 110.0,
-     [(117.62, 48.58), (117.70, 48.30), (117.80, 48.05), (117.88, 47.88)],
-     "连接呼伦湖与贝尔湖的通道河流"),
-    ("开都河尾闾", "一级支流", "L009", 62.0,
-     [(86.57, 42.08), (86.72, 42.04), (86.90, 42.02), (87.05, 42.00)],
-     "焉耆盆地汇入博斯腾湖的主要河流"),
-    ("穆棱河下游河段", "一级支流", "L010", 52.0,
-     [(131.95, 45.34), (132.15, 45.28), (132.32, 45.27), (132.44, 45.31)],
-     "穆棱河注入兴凯湖"),
-    ("京杭运河（南四湖段）", "人工河道", "L007", 58.0,
-     [(116.42, 34.98), (116.50, 34.80), (116.58, 34.62), (116.64, 34.48)],
-     "京杭大运河穿越南四湖湖区"),
-    ("内荆河（洪湖段）", "一级支流", "L015", 42.0,
-     [(113.18, 29.86), (113.38, 29.91), (113.58, 29.90), (113.72, 29.84)],
-     "洪湖周边主要排水河道"),
-    ("梁子湖出水港", "一级支流", "L016", 32.0,
-     [(114.55, 30.22), (114.62, 30.32), (114.68, 30.40), (114.72, 30.48)],
-     "梁子湖经长港汇入长江"),
-    ("娄江（阳澄湖段）", "人工河道", "L020", 40.0,
-     [(120.74, 31.42), (120.88, 31.41), (121.02, 31.39), (121.14, 31.37)],
-     "阳澄湖向东连通长江的排水河道"),
+    ("长江武汉城区段", "干流河段", None, 120.0,
+     [(114.18, 30.55), (114.27, 30.58), (114.36, 30.60), (114.45, 30.64), (114.55, 30.68)],
+     "长江穿武汉城区，是城市水网干流"),
+    ("汉江武汉段", "干流河段", None, 62.0,
+     [(113.92, 30.58), (114.05, 30.57), (114.17, 30.57), (114.28, 30.58)],
+     "汉江在汉口南岸汇入长江"),
+    ("府河武汉段", "一级支流", None, 58.0,
+     [(113.86, 30.68), (114.00, 30.64), (114.12, 30.61), (114.22, 30.59)],
+     "由东西湖方向汇入汉江/长江水系"),
+    ("滠水下游段", "一级支流", None, 64.0,
+     [(114.36, 31.10), (114.38, 30.92), (114.37, 30.78), (114.35, 30.68)],
+     "黄陂区主要入江支流"),
+    ("倒水河下游段", "一级支流", None, 72.0,
+     [(114.76, 31.08), (114.74, 30.90), (114.70, 30.75), (114.65, 30.66)],
+     "新洲区东部入江河流"),
+    ("举水下游段", "一级支流", None, 82.0,
+     [(114.98, 31.08), (114.90, 30.90), (114.82, 30.74), (114.72, 30.64)],
+     "新洲区主要河流，经涨渡湖附近入江"),
+    ("沙河", "一级支流", None, 42.0,
+     [(114.68, 30.98), (114.62, 30.84), (114.57, 30.73), (114.52, 30.68)],
+     "汇入举水/长江水系的小型支流"),
+    ("通顺河", "一级支流", None, 48.0,
+     [(113.90, 30.43), (114.02, 30.47), (114.12, 30.51), (114.20, 30.55)],
+     "蔡甸区主要排水河道"),
+    ("巡司河", "城市渠道", "L006", 16.0,
+     [(114.32, 30.47), (114.31, 30.50), (114.30, 30.53), (114.30, 30.56)],
+     "南湖片区连通长江的城市河道"),
+    ("黄孝河", "城市渠道", None, 13.0,
+     [(114.28, 30.63), (114.29, 30.60), (114.31, 30.57), (114.32, 30.55)],
+     "汉口北部主要排水渠"),
+    ("青菱河", "城市渠道", "L008", 18.0,
+     [(114.27, 30.42), (114.28, 30.45), (114.30, 30.49), (114.31, 30.52)],
+     "青菱湖连通南湖/长江的排水河道"),
+    ("汤逊湖出水渠", "城市渠道", "L002", 22.0,
+     [(114.38, 30.40), (114.40, 30.45), (114.41, 30.50), (114.42, 30.55)],
+     "汤逊湖排涝与生态补水通道"),
+    ("东湖港", "城市渠道", "L001", 9.0,
+     [(114.40, 30.55), (114.39, 30.57), (114.38, 30.59)],
+     "东湖与长江之间的连通港渠"),
+    ("沙湖港", "城市渠道", "L014", 6.0,
+     [(114.34, 30.58), (114.34, 30.60), (114.33, 30.62)],
+     "沙湖排水通道"),
+    ("墨水湖连通渠", "城市渠道", "L013", 7.0,
+     [(114.25, 30.55), (114.26, 30.57), (114.27, 30.58)],
+     "墨水湖与汉江/长江水系连通渠"),
+    ("后官湖出水河", "一级支流", "L003", 24.0,
+     [(114.08, 30.47), (114.12, 30.50), (114.16, 30.53), (114.20, 30.56)],
+     "后官湖向汉江方向的出水河道"),
+    ("鲁湖出水港", "一级支流", "L004", 26.0,
+     [(114.18, 30.23), (114.20, 30.30), (114.23, 30.37), (114.25, 30.42)],
+     "鲁湖经青菱湖方向排入长江"),
+    ("梁子湖长港", "一级支流", "L005", 46.0,
+     [(114.55, 30.25), (114.53, 30.32), (114.50, 30.39), (114.46, 30.47), (114.43, 30.53)],
+     "梁子湖经长港排入长江"),
+    ("涨渡湖进水渠", "人工河道", "L017", 18.0,
+     [(114.72, 30.62), (114.70, 30.66), (114.67, 30.70), (114.64, 30.73)],
+     "涨渡湖与举水/长江连通的引水渠道"),
+    ("武湖引水渠", "人工河道", "L016", 14.0,
+     [(114.45, 30.72), (114.43, 30.70), (114.41, 30.68), (114.39, 30.66)],
+     "武湖灌溉与生态补水渠道"),
+    ("柴泊湖港", "城市渠道", "L022", 11.0,
+     [(114.56, 30.83), (114.57, 30.80), (114.58, 30.76), (114.58, 30.72)],
+     "柴泊湖排水港渠"),
+    ("小奓湖连通河", "城市渠道", "L018", 16.0,
+     [(113.98, 30.48), (114.02, 30.49), (114.06, 30.50), (114.10, 30.52)],
+     "小奓湖与通顺河水系连通河道"),
+    ("官莲湖出水渠", "城市渠道", "L019", 13.0,
+     [(114.08, 30.38), (114.11, 30.41), (114.14, 30.44), (114.17, 30.47)],
+     "官莲湖排水渠道"),
+    ("沉湖排水河", "一级支流", "L020", 20.0,
+     [(113.93, 30.43), (113.97, 30.45), (114.01, 30.47), (114.05, 30.49)],
+     "沉湖周边排涝河道"),
+    ("严西湖出水港", "城市渠道", "L010", 12.0,
+     [(114.52, 30.55), (114.50, 30.58), (114.47, 30.60)],
+     "严西湖与长江连通港渠"),
+    ("严东湖排水渠", "城市渠道", "L015", 10.0,
+     [(114.58, 30.52), (114.56, 30.55), (114.53, 30.58)],
+     "严东湖周边排涝渠"),
+    ("北湖港", "城市渠道", "L026", 9.0,
+     [(114.48, 30.65), (114.45, 30.64), (114.42, 30.62), (114.40, 30.60)],
+     "北湖排水通道"),
+    ("塔子湖渠", "城市渠道", "L027", 5.0,
+     [(114.28, 30.64), (114.29, 30.62), (114.29, 30.60)],
+     "塔子湖与黄孝河水系连通渠"),
+]
+
+# 汇水片区/流域：(名称, 代表湖ID, 面积km2, 中心经纬度, 经向半径, 纬向半径, 说明)
+WATERSHED_SEED = [
+    ("长江武汉干流汇水片区", "L001", 18500.0, 114.38, 30.62, 0.24, 0.10, "长江武汉段两侧汇水范围（示意）"),
+    ("汉江武汉汇水片区", "L013", 9800.0, 114.12, 30.58, 0.18, 0.08, "汉江下游武汉段汇水范围（示意）"),
+    ("府河流域武汉片区", "L025", 2600.0, 114.02, 30.64, 0.13, 0.10, "府河武汉段汇水范围"),
+    ("滠水流域", "L016", 2300.0, 114.38, 30.90, 0.10, 0.20, "滠水黄陂段流域范围"),
+    ("倒水河流域", "L017", 1700.0, 114.72, 30.88, 0.09, 0.19, "倒水新洲段流域范围"),
+    ("举水流域", "L022", 3200.0, 114.86, 30.84, 0.11, 0.21, "举水新洲段流域范围"),
+    ("东湖汇水片区", "L001", 187.0, 114.385, 30.555, 0.085, 0.065, "东湖流域汇水范围（示意）"),
+    ("汤逊湖汇水片区", "L002", 240.0, 114.38, 30.43, 0.105, 0.085, "汤逊湖流域汇水范围（示意）"),
+    ("后官湖汇水片区", "L003", 210.0, 114.085, 30.475, 0.10, 0.08, "后官湖流域汇水范围"),
+    ("梁子湖流域武汉片区", "L005", 1200.0, 114.55, 30.28, 0.15, 0.13, "梁子湖跨区域流域的武汉部分"),
+    ("鲁湖汇水片区", "L004", 160.0, 114.18, 30.25, 0.09, 0.08, "鲁湖流域汇水范围"),
+    ("涨渡湖汇水片区", "L017", 320.0, 114.72, 30.63, 0.085, 0.075, "涨渡湖及周边农田汇水范围"),
 ]
 
 
@@ -212,7 +311,7 @@ def init_lake_db(reset: bool = True) -> Database:
     for idx, row in enumerate(LAKE_SEED):
         (lid, name, prov, lon, lat, area, ltype,
          mean_depth, max_depth, volume, quality, elevation) = row
-        half = 0.12 if idx < 5 else _lake_polygon_half_side(area)
+        rx, ry = _lake_half_side(area)
         lakes.append({
             "Lake_ID": lid,
             "Lake_Name": name,
@@ -221,13 +320,14 @@ def init_lake_db(reset: bool = True) -> Database:
             "Latitude": lat,
             "Area_km2": area,
             "Lake_Type": ltype,
-            "geom": _make_polygon_wkt(lon, lat, half),
-            "Description": f"{name}水环境监测管理对象",
+            "geom": _irregular_polygon(lon, lat, rx, ry, seed=idx),
+            "Description": f"{name}水环境监测管理对象，湖界为示意边界",
             "Mean_Depth_m": mean_depth,
             "Max_Depth_m": max_depth,
             "Storage_Volume_100M_m3": volume,
             "Water_Quality_Category": quality,
-            "_half": half,
+            "_rx": rx,
+            "_ry": ry,
             "_elevation": elevation,
         })
 
@@ -243,69 +343,108 @@ def init_lake_db(reset: bool = True) -> Database:
         geom_col="geom",
     )
     db.insert_many("Lake", [{k: v for k, v in l.items() if not k.startswith("_")} for l in lakes])
+    lake_by_id = {l["Lake_ID"]: l for l in lakes}
 
     # =========================================================
-    # 1.1 Watershed 流域（Polygon，每湖对应一个示意流域）
+    # 1.1 Watershed 汇水片区
     # =========================================================
     watersheds = []
-    for li, lake in enumerate(lakes):
-        half = lake["_half"]
-        rx, ry = half * 2.9, half * 2.3
-        ring = []
-        for k in range(8):
-            ang = 2 * math.pi * k / 8
-            f = _WS_JITTER[(k + li) % len(_WS_JITTER)]
-            ring.append((
-                lake["Longitude"] + math.cos(ang) * rx * f,
-                lake["Latitude"] + math.sin(ang) * ry * f,
-            ))
+    for wi, (name, lake_id, area, lon, lat, rx, ry, desc) in enumerate(WATERSHED_SEED, start=1):
         watersheds.append({
-            "Watershed_ID": f"W{li + 1:03d}",
-            "Watershed_Name": f"{lake['Lake_Name']}流域",
-            "Lake_ID": lake["Lake_ID"],
-            "Basin_Area_km2": WATERSHED_AREA_KM2.get(lake["Lake_ID"]),
-            "geom": _make_polygon_from_points(ring),
-            "Description": f"{lake['Lake_Name']}汇水流域范围（示意边界，面积为公开资料约数）",
+            "Watershed_ID": f"W{wi:03d}",
+            "Watershed_Name": name,
+            "Lake_ID": lake_id,
+            "Basin_Area_km2": area,
+            "geom": _irregular_polygon(lon, lat, rx, ry, seed=100 + wi, n=9, jitter=0.12),
+            "Description": desc,
         })
 
     db.create_table(
         "Watershed",
         primary_key="Watershed_ID",
-        columns=[
-            "Watershed_ID", "Watershed_Name", "Lake_ID", "Basin_Area_km2",
-            "geom", "Description",
-        ],
+        columns=["Watershed_ID", "Watershed_Name", "Lake_ID", "Basin_Area_km2",
+                 "geom", "Description"],
         geom_col="geom",
     )
     db.insert_many("Watershed", watersheds)
 
     # =========================================================
-    # 2. Station（每湖 4 个，共 80 个）
+    # 1.2 Wetland 湿地
+    # =========================================================
+    wetlands = []
+    for wi, (name, lake_id, wtype, area, level, lon, lat, desc) in enumerate(WETLAND_SEED, start=1):
+        rx, ry = _lake_half_side(area)
+        wetlands.append({
+            "Wetland_ID": f"WTL{wi:03d}",
+            "Wetland_Name": name,
+            "Lake_ID": lake_id,
+            "Wetland_Type": wtype,
+            "Area_km2": area,
+            "Protection_Level": level,
+            "geom": _irregular_polygon(lon, lat, rx * 1.1, ry * 1.1, seed=200 + wi),
+            "Description": desc,
+        })
+
+    db.create_table(
+        "Wetland",
+        primary_key="Wetland_ID",
+        columns=["Wetland_ID", "Wetland_Name", "Lake_ID", "Wetland_Type",
+                 "Area_km2", "Protection_Level", "geom", "Description"],
+        geom_col="geom",
+    )
+    db.insert_many("Wetland", wetlands)
+
+    # =========================================================
+    # 1.3 Reservoir 水库
+    # =========================================================
+    reservoirs = []
+    for ri, (name, district, area, volume, lon, lat, desc) in enumerate(RESERVOIR_SEED, start=1):
+        rx, ry = _lake_half_side(area)
+        reservoirs.append({
+            "Reservoir_ID": f"RES{ri:03d}",
+            "Reservoir_Name": name,
+            "Location_District": district,
+            "Area_km2": area,
+            "Storage_Volume_100M_m3": volume,
+            "geom": _irregular_polygon(lon, lat, rx, ry, seed=300 + ri),
+            "Description": desc,
+        })
+
+    db.create_table(
+        "Reservoir",
+        primary_key="Reservoir_ID",
+        columns=["Reservoir_ID", "Reservoir_Name", "Location_District",
+                 "Area_km2", "Storage_Volume_100M_m3", "geom", "Description"],
+        geom_col="geom",
+    )
+    db.insert_many("Reservoir", reservoirs)
+
+    # =========================================================
+    # 2. Station（共 132 个）
     # =========================================================
     stations = []
     for lake_idx, lake in enumerate(lakes):
-        for i in range(4):
-            if lake_idx < 5:
-                dx, dy = OLD_STATION_OFFSETS[i]
-            else:
-                fx, fy = NEW_STATION_FRACTIONS[i]
-                dx, dy = fx * lake["_half"], fy * lake["_half"]
-
+        n = STATION_NUM[lake["Lake_ID"]]
+        for j in range(n):
+            angle = 2 * math.pi * j / n + (lake_idx % 4) * 0.22
+            radius = 0.56 + 0.16 * ((j * 37 + lake_idx) % 10) / 10.0
+            dx = math.cos(angle) * lake["_rx"] * radius
+            dy = math.sin(angle) * lake["_ry"] * radius
             lon = lake["Longitude"] + dx
             lat = lake["Latitude"] + dy
-            stype = STATION_TYPES[i]
+            stype = STATION_TYPES[j % len(STATION_TYPES)]
             stations.append({
-                "Station_ID": f"S{lake_idx + 1:02d}{i + 1:02d}",
-                "Station_Name": f"{lake['Lake_Name']}监测站{i + 1}",
+                "Station_ID": f"S{lake_idx + 1:02d}{j + 1:02d}",
+                "Station_Name": f"{lake['Lake_Name']}{SECTION_TYPES[j % len(SECTION_TYPES)]}",
                 "Lake_ID": lake["Lake_ID"],
                 "Longitude": round(lon, 6),
                 "Latitude": round(lat, 6),
                 "geom": _make_point_wkt(lon, lat),
                 "Station_Type": stype,
-                "Establish_Date": "2020-06-01" if lake_idx < 5 else "2021-09-01",
+                "Establish_Date": "2021-09-01",
                 "Status": "正常运行",
-                "Elevation_m": round(lake["_elevation"] + [0.2, -0.1, 0.15, -0.2][i], 1),
-                "Section_Type": SECTION_TYPES[i],
+                "Elevation_m": round(lake["_elevation"] + [0.2, -0.1, 0.15, -0.2, 0.05][j % 5], 1),
+                "Section_Type": SECTION_TYPES[j % len(SECTION_TYPES)],
                 "Monitor_Frequency": MONITOR_FREQUENCY[stype],
             })
 
@@ -320,14 +459,17 @@ def init_lake_db(reset: bool = True) -> Database:
         geom_col="geom",
     )
     db.insert_many("Station", stations)
+    stations_by_lake = {}
+    for st in stations:
+        stations_by_lake.setdefault(st["Lake_ID"], []).append(st)
 
     # =========================================================
-    # 2.1 MonitoringRoute 监测巡查路线（LineString，连接各湖站点）
+    # 2.1 MonitoringRoute（每湖一条闭环巡查路线）
     # =========================================================
     patrol_freq = ["每月1次", "每季度1次", "每半月1次"]
     routes = []
     for li, lake in enumerate(lakes):
-        lake_stations = [s for s in stations if s["Lake_ID"] == lake["Lake_ID"]]
+        lake_stations = stations_by_lake[lake["Lake_ID"]]
         pts = [(s["Longitude"], s["Latitude"]) for s in lake_stations]
         seq = "→".join(s["Station_ID"] for s in lake_stations)
         routes.append({
@@ -344,16 +486,14 @@ def init_lake_db(reset: bool = True) -> Database:
     db.create_table(
         "MonitoringRoute",
         primary_key="Route_ID",
-        columns=[
-            "Route_ID", "Route_Name", "Lake_ID", "Station_Sequence",
-            "Route_Length_km", "Patrol_Frequency", "geom", "Description",
-        ],
+        columns=["Route_ID", "Route_Name", "Lake_ID", "Station_Sequence",
+                 "Route_Length_km", "Patrol_Frequency", "geom", "Description"],
         geom_col="geom",
     )
     db.insert_many("MonitoringRoute", routes)
 
     # =========================================================
-    # 2.2 RiverSegment 河流及河段（LineString）
+    # 2.2 RiverSegment
     # =========================================================
     rivers = []
     for ri, (rname, rlevel, lake_id, length, pts, desc) in enumerate(RIVER_SEED, start=1):
@@ -370,16 +510,39 @@ def init_lake_db(reset: bool = True) -> Database:
     db.create_table(
         "RiverSegment",
         primary_key="River_ID",
-        columns=[
-            "River_ID", "River_Name", "River_Level", "Lake_ID",
-            "Length_km", "geom", "Description",
-        ],
+        columns=["River_ID", "River_Name", "River_Level", "Lake_ID",
+                 "Length_km", "geom", "Description"],
         geom_col="geom",
     )
     db.insert_many("RiverSegment", rivers)
 
     # =========================================================
-    # 3. Staff（15 → 30）
+    # 2.3 WaterFacility 取水口/排污口（点）
+    # =========================================================
+    facilities = []
+    for fi, (fname, ftype, lake_id, lon, lat, desc) in enumerate(FACILITY_SEED, start=1):
+        facilities.append({
+            "Facility_ID": f"WF{fi:03d}",
+            "Facility_Name": fname,
+            "Facility_Type": ftype,
+            "Lake_ID": lake_id,
+            "Longitude": lon,
+            "Latitude": lat,
+            "geom": _make_point_wkt(lon, lat),
+            "Description": desc,
+        })
+
+    db.create_table(
+        "WaterFacility",
+        primary_key="Facility_ID",
+        columns=["Facility_ID", "Facility_Name", "Facility_Type", "Lake_ID",
+                 "Longitude", "Latitude", "geom", "Description"],
+        geom_col="geom",
+    )
+    db.insert_many("WaterFacility", facilities)
+
+    # =========================================================
+    # 3. Staff
     # =========================================================
     departments = ["水质监测部", "环境管理部", "数据分析部", "设备维护部", "综合管理部"]
     positions = ["监测工程师", "采样员", "数据分析员", "设备管理员", "项目负责人"]
@@ -402,15 +565,13 @@ def init_lake_db(reset: bool = True) -> Database:
     db.create_table(
         "Staff",
         primary_key="Staff_ID",
-        columns=[
-            "Staff_ID", "Staff_Name", "Gender", "Department", "Position",
-            "Phone", "Hire_Date", "Status", "Professional_Title",
-        ],
+        columns=["Staff_ID", "Staff_Name", "Gender", "Department", "Position",
+                 "Phone", "Hire_Date", "Status", "Professional_Title"],
     )
     db.insert_many("Staff", staff_rows)
 
     # =========================================================
-    # 4. Equipment（20 → 35）
+    # 4. Equipment
     # =========================================================
     eq_types = [
         ("水质多参数分析仪", "WQ"),
@@ -437,42 +598,27 @@ def init_lake_db(reset: bool = True) -> Database:
     db.create_table(
         "Equipment",
         primary_key="Equipment_ID",
-        columns=[
-            "Equipment_ID", "Equipment_Name", "Equipment_Type", "Model",
-            "Manufacturer", "Purchase_Date", "Status", "Unit",
-            "Last_Calibration_Date",
-        ],
+        columns=["Equipment_ID", "Equipment_Name", "Equipment_Type", "Model",
+                 "Manufacturer", "Purchase_Date", "Status", "Unit",
+                 "Last_Calibration_Date"],
     )
     db.insert_many("Equipment", equipment_rows)
 
     # =========================================================
-    # 5. Task
-    # 原有 5 湖各 2 期（T001-T010）；新增 15 湖各 4 期（T011-T070）
+    # 5. Task：每湖 3 期，共 90 期
     # =========================================================
     sampling_methods = [
         "现场采样与实验室分析",
         "自动监测与人工比对",
         "人工采样与现场测定",
     ]
-    # 新增湖泊的四期监测日期
-    new_round_dates = [
-        date(2025, 5, 15),
-        date(2025, 8, 15),
-        date(2025, 11, 15),
-        date(2026, 4, 15),
-    ]
+    round_dates = [date(2025, 5, 15), date(2025, 8, 15), date(2025, 11, 15)]
 
     tasks = []
     tasks_by_lake = {lake["Lake_ID"]: [] for lake in lakes}
     task_no = 1
     for lake_idx, lake in enumerate(lakes):
-        round_count = 2 if lake_idx < 5 else 4
-        for r_idx in range(round_count):
-            if lake_idx < 5:
-                task_date = date(2025, 5, 15) if r_idx == 0 else date(2025, 8, 15)
-            else:
-                task_date = new_round_dates[r_idx]
-
+        for r_idx, task_date in enumerate(round_dates):
             task = {
                 "Task_ID": f"T{task_no:03d}",
                 "Task_Name": f"{lake['Lake_Name']}第{r_idx + 1}期水质监测任务",
@@ -495,17 +641,14 @@ def init_lake_db(reset: bool = True) -> Database:
     db.create_table(
         "Task",
         primary_key="Task_ID",
-        columns=[
-            "Task_ID", "Task_Name", "Lake_ID", "Task_Type", "Start_Date",
-            "End_Date", "Task_Leader", "Task_Status", "Description",
-            "Sampling_Method", "Indicator_Count",
-        ],
+        columns=["Task_ID", "Task_Name", "Lake_ID", "Task_Type", "Start_Date",
+                 "End_Date", "Task_Leader", "Task_Status", "Description",
+                 "Sampling_Method", "Indicator_Count"],
     )
     db.insert_many("Task", [{k: v for k, v in t.items() if not k.startswith("_")} for t in tasks])
 
     # =========================================================
     # 6-8. 三张 M:N 关联表
-    # 原有任务（前10个）保持原编号与取值；新增任务追加。
     # =========================================================
     staff_tasks, eq_tasks, station_tasks = [], [], []
     st_id, eq_id, sn_id = 1, 1, 1
@@ -515,81 +658,48 @@ def init_lake_db(reset: bool = True) -> Database:
         "数据记录人员": "负责监测数据录入、校验与整理归档",
     }
 
-    # 原有 10 个任务
-    for t_idx, task in enumerate(tasks[:10]):
-        lake_idx = t_idx // 2
-        for j in range(3):
-            staff_tasks.append({
-                "ID": st_id,
-                "Staff_ID": staff_rows[(t_idx * 2 + j) % 15]["Staff_ID"],
-                "Task_ID": task["Task_ID"],
-                "Assigned_Role": ["任务负责人", "采样人员", "数据记录人员"][j],
-                "Work_Hours": 8 + j * 2,
-                "Work_Content": role_work[["任务负责人", "采样人员", "数据记录人员"][j]],
-            })
-            st_id += 1
-        for j in range(2):
-            eq_tasks.append({
-                "ID": eq_id,
-                "Equipment_ID": equipment_rows[(t_idx * 2 + j) % 20]["Equipment_ID"],
-                "Task_ID": task["Task_ID"],
-                "Usage_Purpose": ["现场采样", "水质检测"][j],
-                "Usage_Status": "已使用",
-                "Usage_Hours": 6.0 if j == 0 else 8.0,
-            })
-            eq_id += 1
-        for st in stations:
-            if st["Lake_ID"] == lakes[lake_idx]["Lake_ID"]:
-                station_tasks.append({
-                    "ID": sn_id,
-                    "Station_ID": st["Station_ID"],
-                    "Task_ID": task["Task_ID"],
-                    "Sampling_Status": "已完成",
-                    "Sample_Count": 6,
-                })
-                sn_id += 1
-
-    # 新增 60 个任务
-    for new_idx, task in enumerate(tasks[10:]):
-        lake_idx = task["_lake_idx"]
+    for task_idx, task in enumerate(tasks):
         for j in range(3):
             role = ["任务负责人", "采样人员", "数据记录人员"][j]
             staff_tasks.append({
                 "ID": st_id,
-                "Staff_ID": staff_rows[(new_idx * 3 + j) % len(staff_rows)]["Staff_ID"],
+                "Staff_ID": staff_rows[(task_idx * 3 + j) % len(staff_rows)]["Staff_ID"],
                 "Task_ID": task["Task_ID"],
                 "Assigned_Role": role,
                 "Work_Hours": 8 + j * 2,
                 "Work_Content": role_work[role],
             })
             st_id += 1
+
         for j in range(2):
             eq_tasks.append({
                 "ID": eq_id,
-                "Equipment_ID": equipment_rows[(new_idx * 2 + j) % len(equipment_rows)]["Equipment_ID"],
+                "Equipment_ID": equipment_rows[(task_idx * 2 + j) % len(equipment_rows)]["Equipment_ID"],
                 "Task_ID": task["Task_ID"],
                 "Usage_Purpose": ["现场采样", "水质检测"][j],
                 "Usage_Status": "已使用",
                 "Usage_Hours": 6.0 if j == 0 else 8.0,
             })
             eq_id += 1
-        for st in stations:
-            if st["Lake_ID"] == lakes[lake_idx]["Lake_ID"]:
-                station_tasks.append({
-                    "ID": sn_id,
-                    "Station_ID": st["Station_ID"],
-                    "Task_ID": task["Task_ID"],
-                    "Sampling_Status": "已完成",
-                    "Sample_Count": 10,
-                })
-                sn_id += 1
+
+        for st in stations_by_lake[task["Lake_ID"]]:
+            station_tasks.append({
+                "ID": sn_id,
+                "Station_ID": st["Station_ID"],
+                "Task_ID": task["Task_ID"],
+                "Sampling_Status": "已完成",
+                "Sample_Count": 8,
+            })
+            sn_id += 1
 
     db.create_table("Staff_Task", primary_key="ID",
-                    columns=["ID", "Staff_ID", "Task_ID", "Assigned_Role", "Work_Hours", "Work_Content"])
+                    columns=["ID", "Staff_ID", "Task_ID", "Assigned_Role",
+                             "Work_Hours", "Work_Content"])
     db.insert_many("Staff_Task", staff_tasks)
 
     db.create_table("Equipment_Task", primary_key="ID",
-                    columns=["ID", "Equipment_ID", "Task_ID", "Usage_Purpose", "Usage_Status", "Usage_Hours"])
+                    columns=["ID", "Equipment_ID", "Task_ID", "Usage_Purpose",
+                             "Usage_Status", "Usage_Hours"])
     db.insert_many("Equipment_Task", eq_tasks)
 
     db.create_table("Station_Task", primary_key="ID",
@@ -597,13 +707,8 @@ def init_lake_db(reset: bool = True) -> Database:
     db.insert_many("Station_Task", station_tasks)
 
     # =========================================================
-    # 9. WaterRecord
-    # 原有 240 条（每站每期 6 个采样日），追加采样时间/来源/深度；
-    # 新增湖泊 60 站 × 4 期 × 10 个采样日 = 2400 条。
+    # 9. WaterRecord：每站每期 8 个采样日，共 132*3*8=3168 条
     # =========================================================
-    water_records = []
-    rec_num = 1
-
     def _quality(cod, ammonia, tp):
         if cod <= 3 and ammonia <= 0.15 and tp <= 0.05:
             return "较好"
@@ -611,7 +716,6 @@ def init_lake_db(reset: bool = True) -> Database:
             return "一般"
         return "需关注"
 
-    # 新增湖泊按其水质类别给出合理的指标量级（仅用于模拟数据）
     def _indicator_ranges(category):
         if category == "Ⅰ类":
             return dict(ph=(7.0, 8.0), do=(7.5, 10.5), cod=(0.5, 2.0),
@@ -625,91 +729,52 @@ def init_lake_db(reset: bool = True) -> Database:
             return dict(ph=(7.1, 8.5), do=(5.5, 9.5), cod=(1.5, 4.0),
                         nh=(0.03, 0.25), tp=(0.015, 0.060), tn=(0.30, 1.00),
                         turb=(2.0, 11.0))
-        # Ⅳ类及以下
+        if category == "Ⅴ类":
+            return dict(ph=(7.2, 8.8), do=(3.8, 7.5), cod=(4.0, 8.5),
+                        nh=(0.30, 1.05), tp=(0.080, 0.250), tn=(0.80, 2.20),
+                        turb=(5.0, 22.0))
         return dict(ph=(7.2, 8.7), do=(4.5, 8.5), cod=(2.0, 5.5),
                     nh=(0.08, 0.50), tp=(0.025, 0.120), tn=(0.50, 1.50),
                     turb=(3.0, 16.0))
 
-    def _compliance_rate(category, task_no):
-        base = {"Ⅰ类": 97.0, "Ⅱ类": 94.0, "Ⅲ类": 89.0, "Ⅳ类": 83.0}.get(category, 85.0)
-        delta = ((task_no * 7) % 5 - 2) * 0.8
-        return round(min(99.5, max(60.0, base + delta)), 1)
-
-    # 原有湖泊、原有任务：保持原随机序列与日期
-    for lake_idx in range(5):
-        lake_stations = [s for s in stations if s["Lake_ID"] == lakes[lake_idx]["Lake_ID"]]
-        rel_tasks = tasks_by_lake[lakes[lake_idx]["Lake_ID"]]
-        for st in lake_stations:
-            for r_idx, task in enumerate(rel_tasks):
-                base_date = date(2025, 5, 15) if r_idx == 0 else date(2025, 8, 15)
-                for j in range(6):
-                    rdate = base_date + timedelta(days=j * 6)
-                    ph = round(random.uniform(7.0, 8.8), 2)
-                    do = round(random.uniform(5.0, 10.5), 2)
-                    cod = round(random.uniform(1.0, 6.0), 2)
-                    ammonia = round(random.uniform(0.02, 0.65), 3)
-                    tp = round(random.uniform(0.01, 0.18), 3)
-                    tn = round(random.uniform(0.2, 1.8), 3)
-                    temp = round(random.uniform(12.0, 29.0), 1)
-                    turb = round(random.uniform(1.0, 15.0), 2)
-                    water_records.append({
-                        "Record_ID": f"WR{rec_num:04d}",
-                        "Station_ID": st["Station_ID"],
-                        "Task_ID": task["Task_ID"],
-                        "Record_Date": str(rdate),
-                        "Record_Time": "09:00:00",
-                        "Water_Temperature_C": temp,
-                        "pH": ph,
-                        "Dissolved_Oxygen_mg_L": do,
-                        "CODMn_mg_L": cod,
-                        "Ammonia_Nitrogen_mg_L": ammonia,
-                        "Total_Phosphorus_mg_L": tp,
-                        "Total_Nitrogen_mg_L": tn,
-                        "Turbidity_NTU": turb,
-                        "Water_Quality_Status": _quality(cod, ammonia, tp),
-                        "Data_Source": "模拟监测数据",
-                        "Sampling_Depth_m": round(0.3 + 0.1 * (j % 5), 1),
-                    })
-                    rec_num += 1
-
-    # 新增湖泊：每期 10 个采样日（每 3 天一次），水温随月份季节变化
-    seasonal_base = {5: 20.0, 8: 26.0, 11: 11.0, 4: 15.0}
-    for lake_idx in range(5, 20):
-        lake_stations = [s for s in stations if s["Lake_ID"] == lakes[lake_idx]["Lake_ID"]]
-        ind = _indicator_ranges(lakes[lake_idx]["Water_Quality_Category"])
-        for task in tasks_by_lake[lakes[lake_idx]["Lake_ID"]]:
-            base_date = date.fromisoformat(task["Start_Date"])
-            for st in lake_stations:
-                for j in range(10):
-                    rdate = base_date + timedelta(days=j * 3)
-                    ph = round(random.uniform(*ind["ph"]), 2)
-                    do = round(random.uniform(*ind["do"]), 2)
-                    cod = round(random.uniform(*ind["cod"]), 2)
-                    ammonia = round(random.uniform(*ind["nh"]), 3)
-                    tp = round(random.uniform(*ind["tp"]), 3)
-                    tn = round(random.uniform(*ind["tn"]), 3)
-                    temp_base = seasonal_base.get(rdate.month, 18.0)
-                    temp = round(random.uniform(temp_base - 3.0, temp_base + 4.0), 1)
-                    turb = round(random.uniform(*ind["turb"]), 2)
-                    water_records.append({
-                        "Record_ID": f"WR{rec_num:04d}",
-                        "Station_ID": st["Station_ID"],
-                        "Task_ID": task["Task_ID"],
-                        "Record_Date": str(rdate),
-                        "Record_Time": "09:30:00",
-                        "Water_Temperature_C": temp,
-                        "pH": ph,
-                        "Dissolved_Oxygen_mg_L": do,
-                        "CODMn_mg_L": cod,
-                        "Ammonia_Nitrogen_mg_L": ammonia,
-                        "Total_Phosphorus_mg_L": tp,
-                        "Total_Nitrogen_mg_L": tn,
-                        "Turbidity_NTU": turb,
-                        "Water_Quality_Status": _quality(cod, ammonia, tp),
-                        "Data_Source": "模拟监测数据",
-                        "Sampling_Depth_m": round(0.3 + 0.1 * (j % 5), 1),
-                    })
-                    rec_num += 1
+    seasonal_base = {5: 20.0, 8: 26.0, 11: 12.0}
+    water_records = []
+    rec_num = 1
+    for task in tasks:
+        lake = lake_by_id[task["Lake_ID"]]
+        ind = _indicator_ranges(lake["Water_Quality_Category"])
+        base_date = date.fromisoformat(task["Start_Date"])
+        for st in stations_by_lake[task["Lake_ID"]]:
+            for j in range(8):
+                rdate = base_date + timedelta(days=j * 4)
+                ph = round(random.uniform(*ind["ph"]), 2)
+                do = round(random.uniform(*ind["do"]), 2)
+                cod = round(random.uniform(*ind["cod"]), 2)
+                ammonia = round(random.uniform(*ind["nh"]), 3)
+                tp = round(random.uniform(*ind["tp"]), 3)
+                tn = round(random.uniform(*ind["tn"]), 3)
+                temp_base = seasonal_base.get(rdate.month, 18.0)
+                temp = round(random.uniform(temp_base - 3.0, temp_base + 4.0), 1)
+                turb = round(random.uniform(*ind["turb"]), 2)
+                water_records.append({
+                    "Record_ID": f"WR{rec_num:04d}",
+                    "Station_ID": st["Station_ID"],
+                    "Task_ID": task["Task_ID"],
+                    "Record_Date": str(rdate),
+                    "Record_Time": "09:00:00",
+                    "Water_Temperature_C": temp,
+                    "pH": ph,
+                    "Dissolved_Oxygen_mg_L": do,
+                    "CODMn_mg_L": cod,
+                    "Ammonia_Nitrogen_mg_L": ammonia,
+                    "Total_Phosphorus_mg_L": tp,
+                    "Total_Nitrogen_mg_L": tn,
+                    "Turbidity_NTU": turb,
+                    "Water_Quality_Status": _quality(cod, ammonia, tp),
+                    "Data_Source": "模拟监测数据",
+                    "Sampling_Depth_m": round(0.3 + 0.1 * (j % 5), 1),
+                })
+                rec_num += 1
 
     db.create_table(
         "WaterRecord",
@@ -724,21 +789,24 @@ def init_lake_db(reset: bool = True) -> Database:
     db.insert_many("WaterRecord", water_records)
 
     # =========================================================
-    # 10. Report（与 Task 1:1，共 70 份）
+    # 10. Report（与 Task 1:1，共 90 份）
     # =========================================================
     records_by_task = {}
     for wr in water_records:
         records_by_task.setdefault(wr["Task_ID"], []).append(wr)
 
-    lake_name_by_id = {l["Lake_ID"]: l["Lake_Name"] for l in lakes}
+    def _compliance_rate(category, task_no):
+        base = {"Ⅰ类": 97.0, "Ⅱ类": 94.0, "Ⅲ类": 89.0,
+                "Ⅳ类": 83.0, "Ⅴ类": 76.0}.get(category, 82.0)
+        delta = ((task_no * 7) % 5 - 2) * 0.8
+        return round(min(99.5, max(58.0, base + delta)), 1)
+
     reports = []
     for i, task in enumerate(tasks):
         rows = records_by_task.get(task["Task_ID"], [])
-        category = lakes[task["_lake_idx"]]["Water_Quality_Category"]
+        category = lake_by_id[task["Lake_ID"]]["Water_Quality_Category"]
         rate = _compliance_rate(category, i + 1)
-        if task["_lake_idx"] < 5 and task["_round"] < 2:
-            conclusion = "本期监测数据已整理，具体水质状况以各项指标记录为准。"
-        elif rate >= 90:
+        if rate >= 90:
             conclusion = (
                 f"本期共开展{len(rows)}项次水质监测，综合达标率{rate}%，"
                 f"综合水质类别为{category}，湖区水质总体良好。"
@@ -759,7 +827,7 @@ def init_lake_db(reset: bool = True) -> Database:
         reports.append({
             "Report_ID": f"R{i + 1:03d}",
             "Task_ID": task["Task_ID"],
-            "Report_Title": f"{lake_name_by_id[task['Lake_ID']]}水质监测报告",
+            "Report_Title": f"{lake_by_id[task['Lake_ID']]['Lake_Name']}水质监测报告",
             "Report_Date": task["End_Date"],
             "Lake_ID": task["Lake_ID"],
             "Record_Count": len(rows),
@@ -773,15 +841,15 @@ def init_lake_db(reset: bool = True) -> Database:
     db.create_table(
         "Report",
         primary_key="Report_ID",
-        columns=[
-            "Report_ID", "Task_ID", "Report_Title", "Report_Date", "Lake_ID",
-            "Record_Count", "Report_Author", "Report_Status", "Conclusion",
-            "Overall_Quality_Category", "Compliance_Rate_pct",
-        ],
+        columns=["Report_ID", "Task_ID", "Report_Title", "Report_Date", "Lake_ID",
+                 "Record_Count", "Report_Author", "Report_Status", "Conclusion",
+                 "Overall_Quality_Category", "Compliance_Rate_pct"],
     )
     db.insert_many("Report", reports)
 
-    # 业务视图（与原版本一致）
+    # =========================================================
+    # 视图
+    # =========================================================
     db.create_view(
         view_name="v_alert_water_records",
         base_table="WaterRecord",
@@ -793,14 +861,14 @@ def init_lake_db(reset: bool = True) -> Database:
         view_name="v_large_lakes",
         base_table="Lake",
         columns=["Lake_ID", "Lake_Name", "Province", "Area_km2", "geom"],
-        filter_rule={"col": "Area_km2", "op": ">=", "value": 2400.0},
+        filter_rule={"col": "Area_km2", "op": ">=", "value": 8.0},
     )
 
     return db
 
 
 def render_lake_map(db: Database, save_path: str) -> bool:
-    """绘制湖泊边界（面）与监测站（点）空间分布图"""
+    """绘制武汉市水网多实体空间分布图。"""
     try:
         import matplotlib.pyplot as plt
         from minidb.spatial import Geometry
@@ -814,72 +882,95 @@ def render_lake_map(db: Database, save_path: str) -> bool:
     from matplotlib.patches import Patch
     from matplotlib.lines import Line2D
 
-    fig, ax = plt.subplots(figsize=(10.5, 7.5))
+    fig, ax = plt.subplots(figsize=(9.5, 10.5))
 
-    # 1. 流域面（最底层）
-    for ws in db.select_all("Watershed"):
-        g = Geometry.from_wkt(ws["geom"])
-        xs = [p[0] for p in g.coords]
-        ys = [p[1] for p in g.coords]
-        ax.fill(xs, ys, alpha=0.10, color="#8b5cf6", edgecolor="#7c3aed",
-                linewidth=0.8, zorder=1)
+    def draw_polygons(table, face, edge, alpha, lw, zorder):
+        for row in db.select_all(table):
+            g = Geometry.from_wkt(row["geom"])
+            xs = [p[0] for p in g.coords]
+            ys = [p[1] for p in g.coords]
+            ax.fill(xs, ys, facecolor=face, edgecolor=edge, alpha=alpha,
+                    linewidth=lw, zorder=zorder)
 
-    # 2. 湖泊面
+    # 1. 汇水片区
+    draw_polygons("Watershed", "#8b5cf6", "#7c3aed", 0.08, 0.7, 1)
+    # 2. 湿地
+    draw_polygons("Wetland", "#22c55e", "#15803d", 0.24, 0.8, 2)
+    # 3. 水库
+    draw_polygons("Reservoir", "#14b8a6", "#0f766e", 0.28, 0.9, 3)
+    # 4. 湖泊
+    draw_polygons("Lake", "#38bdf8", "#0284c7", 0.34, 1.1, 4)
+
+    # 主要湖泊标注
     for lake in db.select_all("Lake"):
-        g = Geometry.from_wkt(lake["geom"])
-        xs = [p[0] for p in g.coords]
-        ys = [p[1] for p in g.coords]
-        ax.fill(xs, ys, alpha=0.32, color="#38bdf8", edgecolor="#0284c7",
-                linewidth=1.2, zorder=2)
-        cx, cy = g.centroid()
-        ax.annotate(f"{lake['Lake_Name']}", (cx, cy),
-                    textcoords="offset points", xytext=(3, 3), fontsize=6.5,
-                    color="#0369a1", zorder=6)
+        if lake["Area_km2"] >= 8.0:
+            g = Geometry.from_wkt(lake["geom"])
+            cx, cy = g.centroid()
+            ax.annotate(lake["Lake_Name"], (cx, cy),
+                        textcoords="offset points", xytext=(3, 3), fontsize=6.2,
+                        color="#075985", zorder=8)
 
-    # 3. 河流线段
+    # 5. 河流
     for rv in db.select_all("RiverSegment"):
         g = Geometry.from_wkt(rv["geom"])
         xs = [p[0] for p in g.coords]
         ys = [p[1] for p in g.coords]
-        ax.plot(xs, ys, color="#0891b2", linewidth=1.8, alpha=0.85, zorder=3)
+        lw = 2.2 if rv["River_Level"] == "干流河段" else 1.25
+        ax.plot(xs, ys, color="#0891b2", linewidth=lw, alpha=0.85, zorder=5)
 
-    # 4. 监测巡查路线（虚线）
+    # 6. 巡查路线
     for rt in db.select_all("MonitoringRoute"):
         g = Geometry.from_wkt(rt["geom"])
         xs = [p[0] for p in g.coords]
         ys = [p[1] for p in g.coords]
-        ax.plot(xs, ys, color="#f97316", linewidth=1.3, linestyle="--",
-                alpha=0.8, zorder=4)
+        ax.plot(xs, ys, color="#f97316", linewidth=1.0, linestyle="--",
+                alpha=0.65, zorder=6)
 
-    # 5. 监测站点
+    # 7. 取水/排口
+    for fac in db.select_all("WaterFacility"):
+        x, y = Geometry.from_wkt(fac["geom"]).coords[0]
+        if "取水" in fac["Facility_Type"]:
+            ax.scatter([x], [y], marker="s", c="#2563eb", s=20, zorder=8)
+        else:
+            ax.scatter([x], [y], marker="X", c="#dc2626", s=22, zorder=8)
+
+    # 8. 监测站
     for st in db.select_all("Station"):
-        g = Geometry.from_wkt(st["geom"])
-        x, y = g.coords[0]
-        ax.scatter([x], [y], c="#ef4444", s=13, zorder=5)
+        x, y = Geometry.from_wkt(st["geom"]).coords[0]
+        ax.scatter([x], [y], c="#ef4444", s=10, zorder=9)
 
     legend_handles = [
-        Patch(facecolor="#8b5cf6", edgecolor="#7c3aed", alpha=0.25, label="流域范围 Watershed"),
+        Patch(facecolor="#8b5cf6", edgecolor="#7c3aed", alpha=0.20, label="汇水片区 Watershed"),
+        Patch(facecolor="#22c55e", edgecolor="#15803d", alpha=0.35, label="湿地 Wetland"),
+        Patch(facecolor="#14b8a6", edgecolor="#0f766e", alpha=0.40, label="水库 Reservoir"),
         Patch(facecolor="#38bdf8", edgecolor="#0284c7", alpha=0.45, label="湖泊 Lake"),
-        Line2D([0], [0], color="#0891b2", lw=2, label="河流河段 RiverSegment"),
-        Line2D([0], [0], color="#f97316", lw=1.6, ls="--", label="巡查路线 MonitoringRoute"),
+        Line2D([0], [0], color="#0891b2", lw=2, label="河流渠道 RiverSegment"),
+        Line2D([0], [0], color="#f97316", lw=1.3, ls="--", label="巡查路线 MonitoringRoute"),
+        Line2D([0], [0], marker="s", color="w", markerfacecolor="#2563eb",
+               markersize=7, label="取水口"),
+        Line2D([0], [0], marker="X", color="w", markerfacecolor="#dc2626",
+               markersize=8, label="排污/排口"),
         Line2D([0], [0], marker="o", color="w", markerfacecolor="#ef4444",
-               markersize=7, label="监测站 Station"),
+               markersize=6, label="监测站 Station"),
     ]
-    ax.set_title("湖泊水环境监测空间实体分布图（流域/湖泊/河流/巡查路线/站点）")
+
+    ax.set_xlim(113.80, 115.02)
+    ax.set_ylim(30.12, 31.30)
+    ax.set_title("武汉市水网水环境监测空间实体分布图")
     ax.set_xlabel("经度 (Longitude)")
     ax.set_ylabel("纬度 (Latitude)")
     ax.grid(True, linestyle="--", alpha=0.35)
-    ax.legend(handles=legend_handles, loc="lower right", fontsize=8, framealpha=0.9)
+    ax.legend(handles=legend_handles, loc="lower right", fontsize=7.5, framealpha=0.92)
 
     plt.savefig(save_path, dpi=150, bbox_inches="tight")
     plt.close(fig)
-    print(f"[GIS] 湖泊监测地图已保存至：{save_path}")
+    print(f"[GIS] 武汉水网监测地图已保存至：{save_path}")
     return True
 
 
 if __name__ == "__main__":
     db = init_lake_db(reset=True)
-    print(f"✅ 湖泊水环境 MiniDB 扩充版初始化完成！共 {len(db.tables)} 张表：")
+    print(f"✅ 武汉市水网水环境数据库初始化完成！共 {len(db.tables)} 张表：")
     total = 0
     for tname in db.tables:
         cnt = len(db.select_all(tname))

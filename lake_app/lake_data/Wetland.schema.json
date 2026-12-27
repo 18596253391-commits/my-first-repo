@@ -1,0 +1,15 @@
+{
+  "table_name": "Wetland",
+  "primary_key": "Wetland_ID",
+  "columns": [
+    "Wetland_ID",
+    "Wetland_Name",
+    "Lake_ID",
+    "Wetland_Type",
+    "Area_km2",
+    "Protection_Level",
+    "geom",
+    "Description"
+  ],
+  "geom_col": "geom"
+}

@@ -216,21 +216,21 @@ class LakeApp(tk.Tk):
 
         ttk.Label(bar, text="经度:").pack(side=tk.LEFT, padx=3)
         self.sp_x = ttk.Entry(bar, width=9)
-        self.sp_x.insert(0, "120.200")
+        self.sp_x.insert(0, "114.385")
         self.sp_x.pack(side=tk.LEFT, padx=3)
 
         ttk.Label(bar, text="纬度:").pack(side=tk.LEFT, padx=3)
         self.sp_y = ttk.Entry(bar, width=9)
-        self.sp_y.insert(0, "31.200")
+        self.sp_y.insert(0, "30.555")
         self.sp_y.pack(side=tk.LEFT, padx=3)
 
         ttk.Label(bar, text="半径(度):").pack(side=tk.LEFT, padx=3)
         self.sp_r = ttk.Entry(bar, width=7)
-        self.sp_r.insert(0, "3.0")
+        self.sp_r.insert(0, "0.08")
         self.sp_r.pack(side=tk.LEFT, padx=3)
 
-        ttk.Button(bar, text="查太湖附近监测站", command=self._run_spatial_dist).pack(side=tk.LEFT, padx=4)
-        ttk.Button(bar, text="查鄱阳湖内监测站", command=self._run_spatial_poly).pack(side=tk.LEFT, padx=4)
+        ttk.Button(bar, text="查东湖附近监测站", command=self._run_spatial_dist).pack(side=tk.LEFT, padx=4)
+        ttk.Button(bar, text="查东湖内监测站", command=self._run_spatial_poly).pack(side=tk.LEFT, padx=4)
         ttk.Button(bar, text="生成湖泊监测 GIS 地图", command=self._run_draw_map).pack(side=tk.RIGHT, padx=4)
 
         self.sp_tree = ttk.Treeview(self.tab_spatial, show="headings", height=20)
@@ -243,7 +243,7 @@ class LakeApp(tk.Tk):
         self._populate_tree(self.sp_tree, self.db.spatial_within_distance("Station", x, y, r))
 
     def _run_spatial_poly(self):
-        lake = self.db.find_by_pk_ordered("Lake", "L005")
+        lake = self.db.find_by_pk_ordered("Lake", "L001")
         if lake:
             self._populate_tree(self.sp_tree, self.db.spatial_in_polygon("Station", lake["geom"]))
 

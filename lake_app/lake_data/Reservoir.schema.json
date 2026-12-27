@@ -1,0 +1,14 @@
+{
+  "table_name": "Reservoir",
+  "primary_key": "Reservoir_ID",
+  "columns": [
+    "Reservoir_ID",
+    "Reservoir_Name",
+    "Location_District",
+    "Area_km2",
+    "Storage_Volume_100M_m3",
+    "geom",
+    "Description"
+  ],
+  "geom_col": "geom"
+}

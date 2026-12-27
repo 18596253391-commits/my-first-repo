@@ -28,7 +28,7 @@
     "filter_rule": {
       "col": "Area_km2",
       "op": ">=",
-      "value": 2400.0
+      "value": 8.0
     }
   }
 }

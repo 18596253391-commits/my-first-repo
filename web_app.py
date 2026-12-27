@@ -78,7 +78,7 @@ SYSTEMS: Dict[str, Dict[str, Any]] = {
         "map_file": "lake_map.png",
         "default_table": "Lake",
         "index_demo": {"table": "WaterRecord", "key1": "WR0010", "key2": "WR0018"},
-        "spatial_demo": {"table": "Station", "x": 116.280, "y": 29.150, "r": 120000, "is_meters": True, "poly_table": "Lake", "poly_pk": "L005", "poly_label": "鄱阳湖水域内监测站"},
+        "spatial_demo": {"table": "Station", "x": 114.385, "y": 30.555, "r": 8000, "is_meters": True, "poly_table": "Lake", "poly_pk": "L001", "poly_label": "东湖水域内监测站"},
         "presets": [
             {"id": "join_hash", "label": "监测站与湖泊分布"},
             {"id": "join_nl", "label": "监测报告与任务明细"},
@@ -457,7 +457,7 @@ def api_reset(sys_key: str):
     db = cfg["init_fn"](reset=True)
     if sys_key == "logistics":
         enrich_system(sys_key, db)
-    if sys_key in ("logistics", "bike", "lake", "park"):
+    if sys_key in ("logistics", "bike", "park"):
         beautify_system(sys_key, db)
     DB_CACHE[sys_key] = db
     cfg["map_fn"](db, os.path.join(cfg["data_dir"], cfg["map_file"]))
