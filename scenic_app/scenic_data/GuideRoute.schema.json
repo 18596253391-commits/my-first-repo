@@ -1,0 +1,11 @@
+{
+  "table_name": "GuideRoute",
+  "primary_key": "route_id",
+  "columns": [
+    "route_id",
+    "route_name",
+    "duration_min",
+    "area_id"
+  ],
+  "geom_col": null
+}

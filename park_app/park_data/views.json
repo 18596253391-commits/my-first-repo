@@ -1,0 +1,17 @@
+{
+  "arbor_view": {
+    "base_table": "green_plot",
+    "columns": [
+      "plot_id",
+      "park_id",
+      "plot_type",
+      "area",
+      "plant_count"
+    ],
+    "filter_rule": {
+      "col": "plot_type",
+      "op": "==",
+      "value": "乔木林"
+    }
+  }
+}

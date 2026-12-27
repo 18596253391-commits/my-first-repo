@@ -1,0 +1,12 @@
+{
+  "table_name": "realname_auth",
+  "primary_key": "id_card",
+  "columns": [
+    "id_card",
+    "real_name",
+    "verify_time",
+    "verify_status",
+    "user_id"
+  ],
+  "geom_col": null
+}

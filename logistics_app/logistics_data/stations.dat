@@ -1,0 +1,4 @@
+{"_deleted": false, "data": {"station_id": 101, "station_name": "城西中心转运站", "zone_id": 1, "capacity": 500, "geom": "POINT(25 25)"}}
+{"_deleted": false, "data": {"station_id": 102, "station_name": "城东万象网点", "zone_id": 2, "capacity": 400, "geom": "POINT(75 20)"}}
+{"_deleted": false, "data": {"station_id": 103, "station_name": "大学城东门网点", "zone_id": 3, "capacity": 600, "geom": "POINT(40 75)"}}
+{"_deleted": false, "data": {"station_id": 104, "station_name": "城北科技园网点", "zone_id": 3, "capacity": 350, "geom": "POINT(80 80)"}}

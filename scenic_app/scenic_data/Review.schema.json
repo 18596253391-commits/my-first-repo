@@ -1,0 +1,12 @@
+{
+  "table_name": "Review",
+  "primary_key": "review_id",
+  "columns": [
+    "review_id",
+    "visitor_id",
+    "spot_id",
+    "score",
+    "content"
+  ],
+  "geom_col": null
+}

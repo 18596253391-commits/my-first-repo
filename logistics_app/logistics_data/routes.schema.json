@@ -1,0 +1,12 @@
+{
+  "table_name": "routes",
+  "primary_key": "route_id",
+  "columns": [
+    "route_id",
+    "route_name",
+    "station_id",
+    "length_km",
+    "geom"
+  ],
+  "geom_col": "geom"
+}

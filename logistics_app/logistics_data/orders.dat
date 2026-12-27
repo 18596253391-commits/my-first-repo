@@ -1,0 +1,8 @@
+{"_deleted": false, "data": {"order_id": 1005, "receiver": "陈先生", "weight_kg": 1.2, "status": "配送中", "station_id": 101, "geom": "POINT(15 35)"}}
+{"_deleted": false, "data": {"order_id": 1001, "receiver": "林女士", "weight_kg": 8.5, "status": "待派送", "station_id": 101, "geom": "POINT(40 15)"}}
+{"_deleted": false, "data": {"order_id": 1008, "receiver": "周同学", "weight_kg": 2.0, "status": "已签收", "station_id": 103, "geom": "POINT(20 85)"}}
+{"_deleted": false, "data": {"order_id": 1003, "receiver": "吴女士", "weight_kg": 12.0, "status": "配送中", "station_id": 102, "geom": "POINT(65 35)"}}
+{"_deleted": false, "data": {"order_id": 1002, "receiver": "郑先生", "weight_kg": 0.8, "status": "待派送", "station_id": 103, "geom": "POINT(55 90)"}}
+{"_deleted": false, "data": {"order_id": 1006, "receiver": "孙先生", "weight_kg": 5.6, "status": "配送中", "station_id": 104, "geom": "POINT(92 70)"}}
+{"_deleted": false, "data": {"order_id": 1004, "receiver": "钱女士", "weight_kg": 15.0, "status": "待派送", "station_id": 102, "geom": "POINT(88 40)"}}
+{"_deleted": false, "data": {"order_id": 1007, "receiver": "黄同学", "weight_kg": 3.4, "status": "已签收", "station_id": 101, "geom": "POINT(10 45)"}}

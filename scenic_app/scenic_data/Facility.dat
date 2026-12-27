@@ -1,0 +1,7 @@
+{"_deleted": false, "data": {"fac_id": "F001", "fac_name": "青云山游客中心", "fac_type": "游客中心", "open_flag": "Y", "area_id": "A01", "geom": "POINT(120.1040 30.2440)"}}
+{"_deleted": false, "data": {"fac_id": "F002", "fac_name": "观景台卫生间", "fac_type": "卫生间", "open_flag": "Y", "area_id": "A01", "geom": "POINT(120.1060 30.2460)"}}
+{"_deleted": false, "data": {"fac_id": "F003", "fac_name": "半山休息区", "fac_type": "休息区", "open_flag": "N", "area_id": "A01", "geom": "POINT(120.1100 30.2500)"}}
+{"_deleted": false, "data": {"fac_id": "F004", "fac_name": "碧波湖游客中心", "fac_type": "游客中心", "open_flag": "Y", "area_id": "A02", "geom": "POINT(120.2040 30.3040)"}}
+{"_deleted": false, "data": {"fac_id": "F005", "fac_name": "湖心餐饮亭", "fac_type": "餐饮", "open_flag": "Y", "area_id": "A02", "geom": "POINT(120.2110 30.3090)"}}
+{"_deleted": false, "data": {"fac_id": "F006", "fac_name": "码头停车场", "fac_type": "停车场", "open_flag": "Y", "area_id": "A02", "geom": "POINT(120.2095 30.3165)"}}
+{"_deleted": false, "data": {"fac_id": "F007", "fac_name": "湖畔医疗点", "fac_type": "医疗", "open_flag": "Y", "area_id": "A02", "geom": "POINT(120.2140 30.3080)"}}

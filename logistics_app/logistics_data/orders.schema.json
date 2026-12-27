@@ -1,0 +1,13 @@
+{
+  "table_name": "orders",
+  "primary_key": "order_id",
+  "columns": [
+    "order_id",
+    "receiver",
+    "weight_kg",
+    "status",
+    "station_id",
+    "geom"
+  ],
+  "geom_col": "geom"
+}

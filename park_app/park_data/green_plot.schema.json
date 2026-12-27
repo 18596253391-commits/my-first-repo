@@ -1,0 +1,13 @@
+{
+  "table_name": "green_plot",
+  "primary_key": "plot_id",
+  "columns": [
+    "plot_id",
+    "park_id",
+    "plot_type",
+    "area",
+    "plant_count",
+    "geom"
+  ],
+  "geom_col": "geom"
+}

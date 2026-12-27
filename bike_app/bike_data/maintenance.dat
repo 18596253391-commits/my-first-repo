@@ -1,0 +1,3 @@
+{"_deleted": false, "data": {"maint_id": 1, "staff_id": 5002, "bike_id": 3007, "m_date": "2026-11-28", "m_type": "刹车失灵", "cost": 45.0}}
+{"_deleted": false, "data": {"maint_id": 2, "staff_id": 5002, "bike_id": 3007, "m_date": "2026-12-03", "m_type": "更换轮胎", "cost": 80.0}}
+{"_deleted": false, "data": {"maint_id": 3, "staff_id": 5002, "bike_id": 3002, "m_date": "2026-10-15", "m_type": "链条上油", "cost": 10.0}}

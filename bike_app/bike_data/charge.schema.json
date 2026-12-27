@@ -1,0 +1,11 @@
+{
+  "table_name": "charge",
+  "primary_key": "charge_id",
+  "columns": [
+    "charge_id",
+    "staff_id",
+    "campus_id",
+    "start_date"
+  ],
+  "geom_col": null
+}

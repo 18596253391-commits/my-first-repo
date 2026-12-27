@@ -1,0 +1,16 @@
+{
+  "table_name": "Station",
+  "primary_key": "Station_ID",
+  "columns": [
+    "Station_ID",
+    "Station_Name",
+    "Lake_ID",
+    "Longitude",
+    "Latitude",
+    "geom",
+    "Station_Type",
+    "Establish_Date",
+    "Status"
+  ],
+  "geom_col": "geom"
+}

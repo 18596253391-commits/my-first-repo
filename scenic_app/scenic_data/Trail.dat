@@ -1,0 +1,4 @@
+{"_deleted": false, "data": {"trail_id": "T001", "trail_name": "环山石板路", "length_m": 2800.0, "surface": "石板", "difficulty": "适中", "area_id": "A01", "geom": "LINESTRING(120.1050 30.2450, 120.1120 30.2530, 120.1160 30.2480)"}}
+{"_deleted": false, "data": {"trail_id": "T002", "trail_name": "竹径木栈道", "length_m": 1500.0, "surface": "木栈道", "difficulty": "轻松", "area_id": "A01", "geom": "LINESTRING(120.1050 30.2450, 120.1080 30.2570)"}}
+{"_deleted": false, "data": {"trail_id": "T003", "trail_name": "环湖栈道", "length_m": 3200.0, "surface": "木栈道", "difficulty": "轻松", "area_id": "A02", "geom": "LINESTRING(120.2050 30.3050, 120.2130 30.3120, 120.2090 30.3160)"}}
+{"_deleted": false, "data": {"trail_id": "T004", "trail_name": "湿地土路", "length_m": 1800.0, "surface": "土路", "difficulty": "困难", "area_id": "A02", "geom": "LINESTRING(120.2160 30.3030, 120.2090 30.3160)"}}

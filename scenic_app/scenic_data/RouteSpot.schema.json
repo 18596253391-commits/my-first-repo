@@ -1,0 +1,12 @@
+{
+  "table_name": "RouteSpot",
+  "primary_key": "rs_id",
+  "columns": [
+    "rs_id",
+    "route_id",
+    "spot_id",
+    "seq_no",
+    "stay_min"
+  ],
+  "geom_col": null
+}

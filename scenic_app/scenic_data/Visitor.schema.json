@@ -1,0 +1,10 @@
+{
+  "table_name": "Visitor",
+  "primary_key": "visitor_id",
+  "columns": [
+    "visitor_id",
+    "nickname",
+    "city"
+  ],
+  "geom_col": null
+}

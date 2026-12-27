@@ -1,0 +1,32 @@
+{
+  "v_available_bikes": {
+    "base_table": "bike",
+    "columns": [
+      "bike_id",
+      "bike_no",
+      "bike_type",
+      "battery",
+      "spot_id",
+      "geom"
+    ],
+    "filter_rule": {
+      "col": "status",
+      "op": "==",
+      "value": "可用"
+    }
+  },
+  "v_high_battery_ebikes": {
+    "base_table": "bike",
+    "columns": [
+      "bike_id",
+      "bike_no",
+      "battery",
+      "spot_id"
+    ],
+    "filter_rule": {
+      "col": "battery",
+      "op": ">=",
+      "value": 70
+    }
+  }
+}

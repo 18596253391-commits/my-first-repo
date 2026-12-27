@@ -1,0 +1,34 @@
+{
+  "v_alert_water_records": {
+    "base_table": "WaterRecord",
+    "columns": [
+      "Record_ID",
+      "Station_ID",
+      "Record_Date",
+      "pH",
+      "CODMn_mg_L",
+      "Total_Phosphorus_mg_L",
+      "Water_Quality_Status"
+    ],
+    "filter_rule": {
+      "col": "Water_Quality_Status",
+      "op": "==",
+      "value": "需关注"
+    }
+  },
+  "v_large_lakes": {
+    "base_table": "Lake",
+    "columns": [
+      "Lake_ID",
+      "Lake_Name",
+      "Province",
+      "Area_km2",
+      "geom"
+    ],
+    "filter_rule": {
+      "col": "Area_km2",
+      "op": ">=",
+      "value": 2400.0
+    }
+  }
+}

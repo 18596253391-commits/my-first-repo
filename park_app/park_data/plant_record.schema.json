@@ -1,0 +1,13 @@
+{
+  "table_name": "plant_record",
+  "primary_key": "record_id",
+  "columns": [
+    "record_id",
+    "plot_id",
+    "species_id",
+    "plant_date",
+    "quantity",
+    "status"
+  ],
+  "geom_col": null
+}

@@ -1,0 +1,12 @@
+{
+  "table_name": "Equipment_Task",
+  "primary_key": "ID",
+  "columns": [
+    "ID",
+    "Equipment_ID",
+    "Task_ID",
+    "Usage_Purpose",
+    "Usage_Status"
+  ],
+  "geom_col": null
+}

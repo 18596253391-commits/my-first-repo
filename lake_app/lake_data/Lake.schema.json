@@ -1,0 +1,16 @@
+{
+  "table_name": "Lake",
+  "primary_key": "Lake_ID",
+  "columns": [
+    "Lake_ID",
+    "Lake_Name",
+    "Province",
+    "Longitude",
+    "Latitude",
+    "Area_km2",
+    "Lake_Type",
+    "geom",
+    "Description"
+  ],
+  "geom_col": "geom"
+}

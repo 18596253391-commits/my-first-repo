@@ -1,0 +1,11 @@
+{
+  "table_name": "courier_routes",
+  "primary_key": "assign_id",
+  "columns": [
+    "assign_id",
+    "courier_id",
+    "route_id",
+    "shift_date"
+  ],
+  "geom_col": null
+}

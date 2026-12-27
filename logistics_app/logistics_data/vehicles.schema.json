@@ -1,0 +1,12 @@
+{
+  "table_name": "vehicles",
+  "primary_key": "vehicle_id",
+  "columns": [
+    "vehicle_id",
+    "plate_no",
+    "vehicle_type",
+    "max_load_kg",
+    "courier_id"
+  ],
+  "geom_col": null
+}

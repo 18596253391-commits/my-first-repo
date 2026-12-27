@@ -1,0 +1,12 @@
+{
+  "table_name": "stations",
+  "primary_key": "station_id",
+  "columns": [
+    "station_id",
+    "station_name",
+    "zone_id",
+    "capacity",
+    "geom"
+  ],
+  "geom_col": "geom"
+}

@@ -1,0 +1,16 @@
+{
+  "table_name": "Task",
+  "primary_key": "Task_ID",
+  "columns": [
+    "Task_ID",
+    "Task_Name",
+    "Lake_ID",
+    "Task_Type",
+    "Start_Date",
+    "End_Date",
+    "Task_Leader",
+    "Task_Status",
+    "Description"
+  ],
+  "geom_col": null
+}

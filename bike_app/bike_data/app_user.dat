@@ -1,0 +1,4 @@
+{"_deleted": false, "data": {"user_id": 4001, "user_name": "张明", "phone": "13800000001", "reg_date": "2025-09-01", "credit": 100, "geom": "POINT(114.3595 30.5270)"}}
+{"_deleted": false, "data": {"user_id": 4002, "user_name": "李婷", "phone": "13800000002", "reg_date": "2025-09-10", "credit": 98, "geom": "POINT(114.3650 30.5300)"}}
+{"_deleted": false, "data": {"user_id": 4003, "user_name": "王磊", "phone": "13800000003", "reg_date": "2025-10-05", "credit": 95, "geom": "POINT(114.3800 30.5180)"}}
+{"_deleted": false, "data": {"user_id": 4004, "user_name": "陈晓", "phone": "13800000004", "reg_date": "2026-03-01", "credit": 100, "geom": "POINT(114.3830 30.5220)"}}

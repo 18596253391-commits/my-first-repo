@@ -1,0 +1,33 @@
+{
+  "v_open_facilities": {
+    "base_table": "Facility",
+    "columns": [
+      "fac_id",
+      "fac_name",
+      "fac_type",
+      "open_flag",
+      "area_id",
+      "geom"
+    ],
+    "filter_rule": {
+      "col": "open_flag",
+      "op": "==",
+      "value": "Y"
+    }
+  },
+  "v_nature_spots": {
+    "base_table": "Spot",
+    "columns": [
+      "spot_id",
+      "spot_name",
+      "spot_type",
+      "visit_min",
+      "area_id"
+    ],
+    "filter_rule": {
+      "col": "spot_type",
+      "op": "==",
+      "value": "自然"
+    }
+  }
+}

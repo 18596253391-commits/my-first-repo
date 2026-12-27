@@ -1,0 +1,20 @@
+{
+  "table_name": "WaterRecord",
+  "primary_key": "Record_ID",
+  "columns": [
+    "Record_ID",
+    "Station_ID",
+    "Task_ID",
+    "Record_Date",
+    "Water_Temperature_C",
+    "pH",
+    "Dissolved_Oxygen_mg_L",
+    "CODMn_mg_L",
+    "Ammonia_Nitrogen_mg_L",
+    "Total_Phosphorus_mg_L",
+    "Total_Nitrogen_mg_L",
+    "Turbidity_NTU",
+    "Water_Quality_Status"
+  ],
+  "geom_col": null
+}

@@ -1,0 +1,5 @@
+{"_deleted": false, "data": {"vehicle_id": 301, "plate_no": "浙A·D1001", "vehicle_type": "电动三轮", "max_load_kg": 200, "courier_id": 201}}
+{"_deleted": false, "data": {"vehicle_id": 302, "plate_no": "浙A·D1002", "vehicle_type": "电动面包车", "max_load_kg": 800, "courier_id": 202}}
+{"_deleted": false, "data": {"vehicle_id": 303, "plate_no": "浙A·D1003", "vehicle_type": "电动三轮", "max_load_kg": 200, "courier_id": 203}}
+{"_deleted": false, "data": {"vehicle_id": 304, "plate_no": "浙A·D1004", "vehicle_type": "轻型厢货", "max_load_kg": 1500, "courier_id": 204}}
+{"_deleted": false, "data": {"vehicle_id": 305, "plate_no": "浙A·D1005", "vehicle_type": "电动三轮", "max_load_kg": 250, "courier_id": 205}}

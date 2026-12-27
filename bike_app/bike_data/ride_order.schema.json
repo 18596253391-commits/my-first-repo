@@ -1,0 +1,17 @@
+{
+  "table_name": "ride_order",
+  "primary_key": "order_id",
+  "columns": [
+    "order_id",
+    "user_id",
+    "bike_id",
+    "start_spot_id",
+    "end_spot_id",
+    "start_time",
+    "end_time",
+    "distance",
+    "fee",
+    "track"
+  ],
+  "geom_col": "track"
+}

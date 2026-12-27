@@ -1,0 +1,5 @@
+{"_deleted": false, "data": {"route_id": 401, "route_name": "城西主干线A", "station_id": 101, "length_km": 6.5, "geom": "LINESTRING(25 25, 15 35, 10 45)"}}
+{"_deleted": false, "data": {"route_id": 402, "route_name": "城西主干线B", "station_id": 101, "length_km": 5.2, "geom": "LINESTRING(25 25, 40 15, 45 30)"}}
+{"_deleted": false, "data": {"route_id": 403, "route_name": "城东商圈线", "station_id": 102, "length_km": 7.8, "geom": "LINESTRING(75 20, 65 35, 88 40)"}}
+{"_deleted": false, "data": {"route_id": 404, "route_name": "大学城环线", "station_id": 103, "length_km": 8.4, "geom": "LINESTRING(40 75, 20 85, 55 90)"}}
+{"_deleted": false, "data": {"route_id": 405, "route_name": "科技园专线", "station_id": 104, "length_km": 4.9, "geom": "LINESTRING(80 80, 92 70, 88 92)"}}

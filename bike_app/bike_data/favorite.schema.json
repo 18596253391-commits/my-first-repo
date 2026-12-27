@@ -1,0 +1,11 @@
+{
+  "table_name": "favorite",
+  "primary_key": "fav_id",
+  "columns": [
+    "fav_id",
+    "user_id",
+    "spot_id",
+    "fav_time"
+  ],
+  "geom_col": null
+}

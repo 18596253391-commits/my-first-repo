@@ -1,0 +1,13 @@
+{
+  "table_name": "Facility",
+  "primary_key": "fac_id",
+  "columns": [
+    "fac_id",
+    "fac_name",
+    "fac_type",
+    "open_flag",
+    "area_id",
+    "geom"
+  ],
+  "geom_col": "geom"
+}

@@ -1,0 +1,15 @@
+{
+  "table_name": "Equipment",
+  "primary_key": "Equipment_ID",
+  "columns": [
+    "Equipment_ID",
+    "Equipment_Name",
+    "Equipment_Type",
+    "Model",
+    "Manufacturer",
+    "Purchase_Date",
+    "Status",
+    "Unit"
+  ],
+  "geom_col": null
+}

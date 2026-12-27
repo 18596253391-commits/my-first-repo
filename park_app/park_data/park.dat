@@ -1,0 +1,3 @@
+{"_deleted": false, "data": {"park_id": "P01", "name": "洪山公园", "address": "洪山区珞喻路100号", "area": 32000, "build_date": "1998-05-01", "manager_id": "S01", "geom": "POINT(114.3035 30.5065)"}}
+{"_deleted": false, "data": {"park_id": "P02", "name": "南湖公园", "address": "洪山区南湖路28号", "area": 28000, "build_date": "2005-10-01", "manager_id": "S01", "geom": "POINT(114.3065 30.5235)"}}
+{"_deleted": false, "data": {"park_id": "P03", "name": "东湖绿道示范区", "address": "东湖风景区绿道段", "area": 56000, "build_date": "2012-04-20", "manager_id": "S04", "geom": "POINT(114.3185 30.5095)"}}

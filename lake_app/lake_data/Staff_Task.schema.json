@@ -1,0 +1,12 @@
+{
+  "table_name": "Staff_Task",
+  "primary_key": "ID",
+  "columns": [
+    "ID",
+    "Staff_ID",
+    "Task_ID",
+    "Assigned_Role",
+    "Work_Hours"
+  ],
+  "geom_col": null
+}

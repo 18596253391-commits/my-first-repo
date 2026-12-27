@@ -1,0 +1,6 @@
+{"_deleted": false, "data": {"spot_id": 2001, "spot_name": "图书馆东门停车点", "capacity": 40, "status": "正常", "has_charger": "Y", "build_date": "2024-03-01", "campus_id": 1001, "geom": "POINT(114.3600 30.5280)"}}
+{"_deleted": false, "data": {"spot_id": 2002, "spot_name": "一号教学楼停车点", "capacity": 30, "status": "正常", "has_charger": "N", "build_date": "2024-03-01", "campus_id": 1001, "geom": "POINT(114.3645 30.5310)"}}
+{"_deleted": false, "data": {"spot_id": 2003, "spot_name": "学生食堂停车点", "capacity": 25, "status": "正常", "has_charger": "Y", "build_date": "2024-04-15", "campus_id": 1001, "geom": "POINT(114.3580 30.5235)"}}
+{"_deleted": false, "data": {"spot_id": 2004, "spot_name": "体育馆停车点", "capacity": 35, "status": "正常", "has_charger": "N", "build_date": "2024-04-15", "campus_id": 1001, "geom": "POINT(114.3670 30.5245)"}}
+{"_deleted": false, "data": {"spot_id": 2005, "spot_name": "东校区南门停车点", "capacity": 20, "status": "正常", "has_charger": "N", "build_date": "2025-09-01", "campus_id": 1002, "geom": "POINT(114.3790 30.5175)"}}
+{"_deleted": false, "data": {"spot_id": 2006, "spot_name": "实验楼停车点", "capacity": 28, "status": "正常", "has_charger": "Y", "build_date": "2025-09-01", "campus_id": 1002, "geom": "POINT(114.3820 30.5215)"}}

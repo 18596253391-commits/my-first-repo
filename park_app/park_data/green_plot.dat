@@ -1,0 +1,8 @@
+{"_deleted": false, "data": {"plot_id": "G01", "park_id": "P01", "plot_type": "乔木林", "area": 2500, "plant_count": 52, "geom": "POLYGON((114.301 30.501, 114.306 30.501, 114.306 30.506, 114.301 30.506, 114.301 30.501))"}}
+{"_deleted": false, "data": {"plot_id": "G02", "park_id": "P01", "plot_type": "草坪", "area": 2800, "plant_count": 1, "geom": "POLYGON((114.307 30.501, 114.312 30.501, 114.312 30.506, 114.307 30.506, 114.307 30.501))"}}
+{"_deleted": false, "data": {"plot_id": "G03", "park_id": "P01", "plot_type": "花卉地被", "area": 1800, "plant_count": 60, "geom": "POLYGON((114.301 30.507, 114.306 30.507, 114.306 30.512, 114.301 30.512, 114.301 30.507))"}}
+{"_deleted": false, "data": {"plot_id": "G04", "park_id": "P02", "plot_type": "乔木林", "area": 2300, "plant_count": 45, "geom": "POLYGON((114.301 30.521, 114.306 30.521, 114.306 30.526, 114.301 30.526, 114.301 30.521))"}}
+{"_deleted": false, "data": {"plot_id": "G05", "park_id": "P02", "plot_type": "灌木林", "area": 2100, "plant_count": 50, "geom": "POLYGON((114.307 30.521, 114.312 30.521, 114.312 30.526, 114.307 30.526, 114.307 30.521))"}}
+{"_deleted": false, "data": {"plot_id": "G06", "park_id": "P03", "plot_type": "乔木林", "area": 3000, "plant_count": 62, "geom": "POLYGON((114.316 30.501, 114.321 30.501, 114.321 30.506, 114.316 30.506, 114.316 30.501))"}}
+{"_deleted": false, "data": {"plot_id": "G07", "park_id": "P03", "plot_type": "草坪", "area": 2600, "plant_count": 1, "geom": "POLYGON((114.316 30.507, 114.321 30.507, 114.321 30.512, 114.316 30.512, 114.316 30.507))"}}
+{"_deleted": false, "data": {"plot_id": "G08", "park_id": "P03", "plot_type": "灌木林", "area": 1900, "plant_count": 35, "geom": "POLYGON((114.316 30.513, 114.321 30.513, 114.321 30.518, 114.316 30.518, 114.316 30.513))"}}

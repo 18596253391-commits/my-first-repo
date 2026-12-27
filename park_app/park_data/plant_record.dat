@@ -1,0 +1,9 @@
+{"_deleted": false, "data": {"record_id": "PR01", "plot_id": "G01", "species_id": "SP01", "plant_date": "2021-03-12", "quantity": 12, "status": "正常"}}
+{"_deleted": false, "data": {"record_id": "PR02", "plot_id": "G01", "species_id": "SP03", "plant_date": "2021-03-12", "quantity": 40, "status": "正常"}}
+{"_deleted": false, "data": {"record_id": "PR03", "plot_id": "G02", "species_id": "SP04", "plant_date": "2022-04-02", "quantity": 1, "status": "正常"}}
+{"_deleted": false, "data": {"record_id": "PR04", "plot_id": "G03", "species_id": "SP05", "plant_date": "2022-04-10", "quantity": 60, "status": "正常"}}
+{"_deleted": false, "data": {"record_id": "PR05", "plot_id": "G04", "species_id": "SP01", "plant_date": "2020-05-01", "quantity": 10, "status": "正常"}}
+{"_deleted": false, "data": {"record_id": "PR06", "plot_id": "G05", "species_id": "SP06", "plant_date": "2023-03-20", "quantity": 50, "status": "正常"}}
+{"_deleted": false, "data": {"record_id": "PR07", "plot_id": "G06", "species_id": "SP02", "plant_date": "2019-04-15", "quantity": 15, "status": "正常"}}
+{"_deleted": false, "data": {"record_id": "PR08", "plot_id": "G07", "species_id": "SP04", "plant_date": "2023-05-08", "quantity": 1, "status": "正常"}}
+{"_deleted": false, "data": {"record_id": "PR09", "plot_id": "G08", "species_id": "SP03", "plant_date": "2023-05-08", "quantity": 35, "status": "缺水"}}

@@ -1,0 +1,11 @@
+{
+  "table_name": "bench_orders",
+  "primary_key": "order_id",
+  "columns": [
+    "order_id",
+    "receiver",
+    "weight_kg",
+    "geom"
+  ],
+  "geom_col": "geom"
+}

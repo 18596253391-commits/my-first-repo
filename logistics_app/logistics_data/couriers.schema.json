@@ -1,0 +1,11 @@
+{
+  "table_name": "couriers",
+  "primary_key": "courier_id",
+  "columns": [
+    "courier_id",
+    "name",
+    "phone",
+    "station_id"
+  ],
+  "geom_col": null
+}

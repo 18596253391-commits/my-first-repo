@@ -1,0 +1,15 @@
+{
+  "table_name": "Report",
+  "primary_key": "Report_ID",
+  "columns": [
+    "Report_ID",
+    "Task_ID",
+    "Report_Title",
+    "Report_Date",
+    "Lake_ID",
+    "Record_Count",
+    "Report_Author",
+    "Report_Status"
+  ],
+  "geom_col": null
+}

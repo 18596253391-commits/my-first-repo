@@ -1,0 +1,8 @@
+{"_deleted": false, "data": {"rs_id": 1, "route_id": "R001", "spot_id": "S001", "seq_no": 1, "stay_min": 30}}
+{"_deleted": false, "data": {"rs_id": 2, "route_id": "R001", "spot_id": "S002", "seq_no": 2, "stay_min": 50}}
+{"_deleted": false, "data": {"rs_id": 3, "route_id": "R001", "spot_id": "S004", "seq_no": 3, "stay_min": 40}}
+{"_deleted": false, "data": {"rs_id": 4, "route_id": "R002", "spot_id": "S001", "seq_no": 1, "stay_min": 20}}
+{"_deleted": false, "data": {"rs_id": 5, "route_id": "R002", "spot_id": "S003", "seq_no": 2, "stay_min": 30}}
+{"_deleted": false, "data": {"rs_id": 6, "route_id": "R003", "spot_id": "S005", "seq_no": 1, "stay_min": 45}}
+{"_deleted": false, "data": {"rs_id": 7, "route_id": "R003", "spot_id": "S006", "seq_no": 2, "stay_min": 50}}
+{"_deleted": false, "data": {"rs_id": 8, "route_id": "R003", "spot_id": "S008", "seq_no": 3, "stay_min": 40}}

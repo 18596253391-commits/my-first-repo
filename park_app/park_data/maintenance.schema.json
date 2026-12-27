@@ -1,0 +1,14 @@
+{
+  "table_name": "maintenance",
+  "primary_key": "main_id",
+  "columns": [
+    "main_id",
+    "plot_id",
+    "staff_id",
+    "m_date",
+    "work_type",
+    "cost",
+    "remark"
+  ],
+  "geom_col": null
+}

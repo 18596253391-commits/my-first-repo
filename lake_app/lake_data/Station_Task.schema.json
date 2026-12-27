@@ -1,0 +1,11 @@
+{
+  "table_name": "Station_Task",
+  "primary_key": "ID",
+  "columns": [
+    "ID",
+    "Station_ID",
+    "Task_ID",
+    "Sampling_Status"
+  ],
+  "geom_col": null
+}

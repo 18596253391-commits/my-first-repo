@@ -1,0 +1,6 @@
+{"_deleted": false, "data": {"main_id": "M01", "plot_id": "G01", "staff_id": "S02", "m_date": "2026-03-10", "work_type": "修剪", "cost": 320, "remark": "香樟修枝"}}
+{"_deleted": false, "data": {"main_id": "M02", "plot_id": "G02", "staff_id": "S03", "m_date": "2026-03-11", "work_type": "浇灌", "cost": 150, "remark": "草坪补水"}}
+{"_deleted": false, "data": {"main_id": "M03", "plot_id": "G03", "staff_id": "S02", "m_date": "2026-03-12", "work_type": "施肥", "cost": 260, "remark": "月季追肥"}}
+{"_deleted": false, "data": {"main_id": "M04", "plot_id": "G04", "staff_id": "S03", "m_date": "2026-03-15", "work_type": "除草", "cost": 180, "remark": ""}}
+{"_deleted": false, "data": {"main_id": "M05", "plot_id": "G06", "staff_id": "S02", "m_date": "2026-03-18", "work_type": "修剪", "cost": 300, "remark": ""}}
+{"_deleted": false, "data": {"main_id": "M06", "plot_id": "G08", "staff_id": "S03", "m_date": "2026-03-19", "work_type": "病虫害防治", "cost": 420, "remark": "灌木叶斑病"}}

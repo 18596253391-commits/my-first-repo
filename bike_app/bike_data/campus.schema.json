@@ -1,0 +1,13 @@
+{
+  "table_name": "campus",
+  "primary_key": "campus_id",
+  "columns": [
+    "campus_id",
+    "campus_name",
+    "campus_code",
+    "address",
+    "area",
+    "geom"
+  ],
+  "geom_col": "geom"
+}

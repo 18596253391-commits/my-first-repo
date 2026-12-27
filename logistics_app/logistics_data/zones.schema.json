@@ -1,0 +1,11 @@
+{
+  "table_name": "zones",
+  "primary_key": "zone_id",
+  "columns": [
+    "zone_id",
+    "zone_name",
+    "district",
+    "geom"
+  ],
+  "geom_col": "geom"
+}

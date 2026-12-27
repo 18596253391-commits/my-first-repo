@@ -1,0 +1,13 @@
+{
+  "table_name": "maintenance",
+  "primary_key": "maint_id",
+  "columns": [
+    "maint_id",
+    "staff_id",
+    "bike_id",
+    "m_date",
+    "m_type",
+    "cost"
+  ],
+  "geom_col": null
+}

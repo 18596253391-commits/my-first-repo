@@ -1,0 +1,13 @@
+{
+  "table_name": "inspection",
+  "primary_key": "insp_id",
+  "columns": [
+    "insp_id",
+    "park_id",
+    "staff_id",
+    "i_date",
+    "result",
+    "issue"
+  ],
+  "geom_col": null
+}

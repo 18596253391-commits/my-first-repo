@@ -1,0 +1,31 @@
+{
+  "v_heavy_orders": {
+    "base_table": "orders",
+    "columns": [
+      "order_id",
+      "receiver",
+      "weight_kg",
+      "status",
+      "station_id"
+    ],
+    "filter_rule": {
+      "col": "weight_kg",
+      "op": ">=",
+      "value": 5.0
+    }
+  },
+  "v_large_stations": {
+    "base_table": "stations",
+    "columns": [
+      "station_id",
+      "station_name",
+      "capacity",
+      "geom"
+    ],
+    "filter_rule": {
+      "col": "capacity",
+      "op": ">=",
+      "value": 450
+    }
+  }
+}

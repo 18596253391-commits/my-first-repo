@@ -1,0 +1,3 @@
+{"_deleted": false, "data": {"insp_id": "I01", "park_id": "P01", "staff_id": "S04", "i_date": "2026-03-20", "result": "正常", "issue": "无"}}
+{"_deleted": false, "data": {"insp_id": "I02", "park_id": "P02", "staff_id": "S04", "i_date": "2026-03-20", "result": "需关注", "issue": "西南角草坪发黄"}}
+{"_deleted": false, "data": {"insp_id": "I03", "park_id": "P03", "staff_id": "S04", "i_date": "2026-03-21", "result": "正常", "issue": "无"}}

@@ -1,0 +1,14 @@
+{
+  "table_name": "park",
+  "primary_key": "park_id",
+  "columns": [
+    "park_id",
+    "name",
+    "address",
+    "area",
+    "build_date",
+    "manager_id",
+    "geom"
+  ],
+  "geom_col": "geom"
+}

@@ -1,0 +1,8 @@
+{"_deleted": false, "data": {"spot_id": "S001", "spot_name": "迎客松观景台", "spot_type": "自然", "visit_min": 40, "area_id": "A01", "geom": "POINT(120.1050 30.2450)"}}
+{"_deleted": false, "data": {"spot_id": "S002", "spot_name": "飞瀑崖", "spot_type": "自然", "visit_min": 60, "area_id": "A01", "geom": "POINT(120.1120 30.2530)"}}
+{"_deleted": false, "data": {"spot_id": "S003", "spot_name": "云栖竹径", "spot_type": "自然", "visit_min": 30, "area_id": "A01", "geom": "POINT(120.1080 30.2570)"}}
+{"_deleted": false, "data": {"spot_id": "S004", "spot_name": "青云古寺", "spot_type": "人文", "visit_min": 50, "area_id": "A01", "geom": "POINT(120.1160 30.2480)"}}
+{"_deleted": false, "data": {"spot_id": "S005", "spot_name": "观鸟长廊", "spot_type": "自然", "visit_min": 45, "area_id": "A02", "geom": "POINT(120.2050 30.3050)"}}
+{"_deleted": false, "data": {"spot_id": "S006", "spot_name": "荷花荡", "spot_type": "自然", "visit_min": 50, "area_id": "A02", "geom": "POINT(120.2130 30.3120)"}}
+{"_deleted": false, "data": {"spot_id": "S007", "spot_name": "渔文化馆", "spot_type": "人文", "visit_min": 35, "area_id": "A02", "geom": "POINT(120.2160 30.3030)"}}
+{"_deleted": false, "data": {"spot_id": "S008", "spot_name": "游船码头", "spot_type": "娱乐", "visit_min": 40, "area_id": "A02", "geom": "POINT(120.2090 30.3160)"}}

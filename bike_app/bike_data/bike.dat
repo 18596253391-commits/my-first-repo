@@ -1,0 +1,13 @@
+{"_deleted": false, "data": {"bike_id": 3001, "bike_no": "BK-0001", "bike_type": "普通", "status": "可用", "battery": null, "purchase_date": "2025-03-01", "spot_id": 2001, "geom": "POINT(114.3601 30.5281)"}}
+{"_deleted": false, "data": {"bike_id": 3002, "bike_no": "BK-0002", "bike_type": "普通", "status": "骑行中", "battery": null, "purchase_date": "2025-03-01", "spot_id": 2001, "geom": "POINT(114.3602 30.5279)"}}
+{"_deleted": false, "data": {"bike_id": 3003, "bike_no": "BK-0003", "bike_type": "电助力", "status": "可用", "battery": 95, "purchase_date": "2025-03-01", "spot_id": 2002, "geom": "POINT(114.3646 30.5311)"}}
+{"_deleted": false, "data": {"bike_id": 3004, "bike_no": "BK-0004", "bike_type": "电助力", "status": "可用", "battery": 88, "purchase_date": "2025-03-01", "spot_id": 2002, "geom": "POINT(114.3644 30.5309)"}}
+{"_deleted": false, "data": {"bike_id": 3005, "bike_no": "BK-0005", "bike_type": "普通", "status": "可用", "battery": null, "purchase_date": "2025-05-20", "spot_id": 2003, "geom": "POINT(114.3581 30.5236)"}}
+{"_deleted": false, "data": {"bike_id": 3006, "bike_no": "BK-0006", "bike_type": "普通", "status": "可用", "battery": null, "purchase_date": "2025-05-20", "spot_id": 2003, "geom": "POINT(114.3579 30.5234)"}}
+{"_deleted": false, "data": {"bike_id": 3007, "bike_no": "BK-0007", "bike_type": "普通", "status": "维修", "battery": null, "purchase_date": "2025-05-20", "spot_id": 2004, "geom": "POINT(114.3671 30.5246)"}}
+{"_deleted": false, "data": {"bike_id": 3008, "bike_no": "BK-0008", "bike_type": "电助力", "status": "可用", "battery": 72, "purchase_date": "2025-09-01", "spot_id": 2004, "geom": "POINT(114.3669 30.5244)"}}
+{"_deleted": false, "data": {"bike_id": 3009, "bike_no": "BK-0009", "bike_type": "普通", "status": "可用", "battery": null, "purchase_date": "2025-09-01", "spot_id": 2005, "geom": "POINT(114.3791 30.5176)"}}
+{"_deleted": false, "data": {"bike_id": 3010, "bike_no": "BK-0010", "bike_type": "普通", "status": "可用", "battery": null, "purchase_date": "2025-09-01", "spot_id": 2005, "geom": "POINT(114.3789 30.5174)"}}
+{"_deleted": false, "data": {"bike_id": 3011, "bike_no": "BK-0011", "bike_type": "电助力", "status": "可用", "battery": 60, "purchase_date": "2025-09-01", "spot_id": 2006, "geom": "POINT(114.3821 30.5216)"}}
+{"_deleted": false, "data": {"bike_id": 3012, "bike_no": "BK-0012", "bike_type": "普通", "status": "可用", "battery": null, "purchase_date": "2026-02-20", "spot_id": 2006, "geom": "POINT(114.3819 30.5214)"}}
+{"_deleted": false, "data": {"bike_id": 3099, "bike_no": "BK-0099", "bike_type": "电助力", "status": "可用", "battery": 90, "purchase_date": "2026-12-20", "spot_id": 2001, "geom": "POINT(114.3605 30.5282)"}}

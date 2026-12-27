@@ -1,0 +1,12 @@
+{
+  "table_name": "ScenicArea",
+  "primary_key": "area_id",
+  "columns": [
+    "area_id",
+    "area_name",
+    "level_code",
+    "open_time",
+    "geom"
+  ],
+  "geom_col": "geom"
+}

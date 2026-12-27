@@ -1,0 +1,15 @@
+{
+  "table_name": "bike",
+  "primary_key": "bike_id",
+  "columns": [
+    "bike_id",
+    "bike_no",
+    "bike_type",
+    "status",
+    "battery",
+    "purchase_date",
+    "spot_id",
+    "geom"
+  ],
+  "geom_col": "geom"
+}

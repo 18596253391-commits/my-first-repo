@@ -1,0 +1,11 @@
+{
+  "table_name": "Manager",
+  "primary_key": "mgr_id",
+  "columns": [
+    "mgr_id",
+    "mgr_name",
+    "mgr_phone",
+    "area_id"
+  ],
+  "geom_col": null
+}

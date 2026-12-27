@@ -1,0 +1,12 @@
+{
+  "table_name": "staff",
+  "primary_key": "staff_id",
+  "columns": [
+    "staff_id",
+    "staff_name",
+    "phone",
+    "post",
+    "on_job"
+  ],
+  "geom_col": null
+}

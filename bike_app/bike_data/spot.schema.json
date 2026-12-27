@@ -1,0 +1,15 @@
+{
+  "table_name": "spot",
+  "primary_key": "spot_id",
+  "columns": [
+    "spot_id",
+    "spot_name",
+    "capacity",
+    "status",
+    "has_charger",
+    "build_date",
+    "campus_id",
+    "geom"
+  ],
+  "geom_col": "geom"
+}

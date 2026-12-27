@@ -1,0 +1,12 @@
+{
+  "table_name": "species",
+  "primary_key": "species_id",
+  "columns": [
+    "species_id",
+    "species_name",
+    "category",
+    "crown_density",
+    "survival_rate"
+  ],
+  "geom_col": null
+}

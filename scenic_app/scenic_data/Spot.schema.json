@@ -1,0 +1,13 @@
+{
+  "table_name": "Spot",
+  "primary_key": "spot_id",
+  "columns": [
+    "spot_id",
+    "spot_name",
+    "spot_type",
+    "visit_min",
+    "area_id",
+    "geom"
+  ],
+  "geom_col": "geom"
+}
