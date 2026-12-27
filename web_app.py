@@ -117,11 +117,11 @@ SYSTEMS: Dict[str, Dict[str, Any]] = {
         "map_file": "scenic_map.png",
         "default_table": "Spot",
         "index_demo": {"table": "Spot", "key1": "S002", "key2": "S006"},
-        "spatial_demo": {"table": "Spot", "x": 120.1150, "y": 30.2500, "r": 1200, "is_meters": True, "poly_table": "ScenicArea", "poly_pk": "A01", "poly_label": "青云山景区内景点"},
+        "spatial_demo": {"table": "Spot", "x": 114.3850, "y": 30.5600, "r": 3000, "is_meters": True, "poly_table": "ScenicArea", "poly_pk": "A01", "poly_label": "东湖风景区内景点"},
         "presets": [
             {"id": "join_hash", "label": "景点与所属景区"},
             {"id": "join_nl", "label": "景区与管理员信息"},
-            {"id": "subquery", "label": "5分好评推荐景点"},
+            {"id": "subquery", "label": "高分(≥4.8)推荐景点"},
             {"id": "view", "label": "开放中服务设施"},
         ],
     },
@@ -654,8 +654,8 @@ def api_preset(sys_key: str, preset_id: str):
             rows = db.join("Manager", "ScenicArea", "area_id", "area_id", method="nested_loop")
             desc = "SELECT * FROM Manager JOIN ScenicArea ON Manager.area_id = ScenicArea.area_id;"
         elif preset_id == "subquery":
-            rows = db.subquery_in("Spot", "spot_id", "Review", "spot_id", inner_where=lambda r: r["score"] == 5)
-            desc = "SELECT * FROM Spot WHERE spot_id IN (SELECT spot_id FROM Review WHERE score = 5);"
+            rows = db.subquery_in("Spot", "spot_id", "Review", "spot_id", inner_where=lambda r: float(r["score"]) >= 4.8)
+            desc = "SELECT * FROM Spot WHERE spot_id IN (SELECT spot_id FROM Review WHERE score >= 4.8);"
         elif preset_id == "view":
             rows = db.query_view("v_open_facilities")
             desc = "SELECT * FROM v_open_facilities;"

@@ -1,2 +1,10 @@
 {"_deleted": false, "data": {"mgr_id": "M001", "mgr_name": "张伟", "mgr_phone": "13800000001", "area_id": "A01"}}
 {"_deleted": false, "data": {"mgr_id": "M002", "mgr_name": "李娜", "mgr_phone": "13800000002", "area_id": "A02"}}
+{"_deleted": false, "data": {"mgr_id": "M003", "mgr_name": "王强", "mgr_phone": "13800000003", "area_id": "A03"}}
+{"_deleted": false, "data": {"mgr_id": "M004", "mgr_name": "刘洋", "mgr_phone": "13800000004", "area_id": "A04"}}
+{"_deleted": false, "data": {"mgr_id": "M005", "mgr_name": "陈静", "mgr_phone": "13800000005", "area_id": "A05"}}
+{"_deleted": false, "data": {"mgr_id": "M006", "mgr_name": "赵磊", "mgr_phone": "13800000006", "area_id": "A06"}}
+{"_deleted": false, "data": {"mgr_id": "M007", "mgr_name": "孙婷", "mgr_phone": "13800000007", "area_id": "A07"}}
+{"_deleted": false, "data": {"mgr_id": "M008", "mgr_name": "周明", "mgr_phone": "13800000008", "area_id": "A08"}}
+{"_deleted": false, "data": {"mgr_id": "M009", "mgr_name": "吴芳", "mgr_phone": "13800000009", "area_id": "A09"}}
+{"_deleted": false, "data": {"mgr_id": "M010", "mgr_name": "郑浩", "mgr_phone": "13800000010", "area_id": "A10"}}

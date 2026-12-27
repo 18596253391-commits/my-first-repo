@@ -3,10 +3,8 @@
   "primary_key": "review_id",
   "columns": [
     "review_id",
-    "visitor_id",
     "spot_id",
-    "score",
-    "content"
+    "score"
   ],
   "geom_col": null
 }
