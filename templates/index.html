@@ -412,8 +412,8 @@
             <div class="section-sep">
               <div class="micro-label">Basemap</div>
               <div class="seg-grid">
-                <button class="seg-btn active" data-bm="carto" onclick="selectBasemap('carto')">浅色</button>
-                <button class="seg-btn" data-bm="gaode" onclick="selectBasemap('gaode')">高德</button>
+                <button class="seg-btn active" data-bm="gaode" onclick="selectBasemap('gaode')">高德</button>
+                <button class="seg-btn" data-bm="arcgis" onclick="selectBasemap('arcgis')">ArcGIS</button>
                 <button class="seg-btn" data-bm="dark" onclick="selectBasemap('dark')">暗色</button>
                 <button class="seg-btn" data-bm="none" onclick="selectBasemap('none')">白底</button>
               </div>
@@ -582,7 +582,7 @@
 
     let map = null;
     let tileLayer = null;
-    let currentBasemap = "carto";
+    let currentBasemap = "gaode";
     let currentLayersData = null;
     let leafletLayers = {};
     let analysisOverlay = null;
@@ -716,14 +716,14 @@
     function applyBasemap(bm) {
       if (!map || !currentLayersData || currentLayersData.coord_mode === "cartesian") return;
       if (tileLayer) { map.removeLayer(tileLayer); tileLayer = null; }
-      if (bm === "carto") {
-        tileLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png").addTo(map);
-      } else if (bm === "gaode") {
+      if (bm === "gaode") {
         tileLayer = L.tileLayer("https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}", {
           subdomains: ["1", "2", "3", "4"]
         }).addTo(map);
+      } else if (bm === "arcgis") {
+        tileLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}").addTo(map);
       } else if (bm === "dark") {
-        tileLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png").addTo(map);
+        tileLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}").addTo(map);
       }
     }
 
